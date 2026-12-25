@@ -1,0 +1,2 @@
+Supplier power: a sole supplier can raise the price of essential materials.
+Buyer power: a large customer can demand a lower price for an order.

@@ -1,0 +1,2 @@
+Compression: reduces file size to save storage space.
+Backup: keeps another copy to recover lost data.

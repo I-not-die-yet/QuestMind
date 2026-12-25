@@ -1,0 +1,7 @@
+Food chain: Grass -> Rabbit -> Fox
+
+Food chain: Wheat -> Mouse -> Owl
+
+RAM is volatile. An SSD is nonvolatile.
+
+Paid $60 after a 25% discount.

@@ -1,0 +1,11 @@
+Biology
+
+Food chain: Grass -> Rabbit -> Fox
+
+Food chain: Wheat -> Mouse -> Owl
+
+ICT
+
+RAM is volatile. HDD is nonvolatile.
+
+RAM is volatile. An SSD is nonvolatile.

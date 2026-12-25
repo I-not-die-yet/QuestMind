@@ -1,0 +1,3 @@
+Anemometer: measures wind speed.
+Thermometer: measures air temperature.
+Rain gauge: measures rainfall.
