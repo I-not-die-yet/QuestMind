@@ -36,6 +36,17 @@ test('Student tasks cannot become definitions through the archive, prose, Markdo
   }
 })
 
+test('Purpose clauses can describe tools without admitting separate instructions',async()=>{
+  const text='Legend: uses symbols to help hikers find a shelter.\nCompass: indicates the direction of magnetic north.\nAltimeter: shows elevation above sea level.'
+  const [m]=await play([text])
+  assert.deepEqual(m.items.map(r=>r.quote),text.split('\n'))
+  for(const clue of ['Find the sign to help hikers find a shelter.',
+    'Uses symbols to help students read your homework.', 'Shows trails to help hikers find a shelter and answer the questions.']){
+    const input=['Legend: '+clue]
+    assert.deepEqual((await extractKnowledge(input)).groups,[])
+  }
+})
+
 test('A relative clause describes the named tool, not the room that contains it',async()=>{
   const quote='Every kitchen has an orvella that spins the water into long strands of ice.'
   const pages=['A town in the clouds.',quote+' Down in the market, a brinlo keeps the strands frozen until sunset.']

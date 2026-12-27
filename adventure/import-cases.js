@@ -27,7 +27,7 @@ function maskEvidence(page,ranges){
   return parts.join('')+page.slice(cursor)
 }
 
-export async function prepareAdventure(pages,{ask,askField,askMission,askStory,askRoute,storyCases=!!(askStory||askRoute),rank,onStage}={}){
+export async function prepareAdventure(pages,{ask,askField,askMission,askStory,askRevision,askRoute,storyCases=!!(askStory||askRoute),rank,onStage}={}){
   const source=Array.isArray(pages)?pages.slice(0,81):[]
   const ranges=[]
   // The local server handles one model call at a time. Keep the evidence
@@ -54,7 +54,7 @@ export async function prepareAdventure(pages,{ask,askField,askMission,askStory,a
       'Check these two rules. The second was on its own and was left out.'
     ruleReview=[reason,...rows.map(r=>`Page ${r.page}: ${r.quote}`)].join('\n')
   }
-  if(storyCases)lessons.list=await buildStory(lessons.list,source,{askStory,askRoute,onStage,onRuleReview},lessons.warnings)
+  if(storyCases)lessons.list=await buildStory(lessons.list,source,{askStory,askRevision,askRoute,onStage,onRuleReview},lessons.warnings)
   // A falling production cost in a lecture is not evidence of a shop discount.
   const supported=m=>!m.practiceNumbers||m.id!=='market'||/discount|coupon|sale price|%|\boff\b|折|優惠|減價/i.test(m.quote)
   if(maths.missions.some(m=>!supported(m)))maths.warnings=maths.warnings.filter(w=>!w.includes('the market'))

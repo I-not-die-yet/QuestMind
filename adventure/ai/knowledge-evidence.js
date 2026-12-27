@@ -18,7 +18,8 @@ function uncertain(s){
 }
 const definition=/^(.{1,76}?)(?:\s+(?:is defined as|are defined as|refers to|refer to|can be defined as|is known as|means|denotes|describes|is|are)\s+|\s*(?:是指|指的是|意指|代表|定義為|是|指|[:：—–])\s*|\s+-\s+)(.+)$/is
 const property=/^(.{1,76}?)(?:\s+(?=(?:(?:also|only|usually|always|often|directly|automatically) )?(?:uses?|stores?|keeps?|provides?|supports?|allows?|lets?|enables?|contains?|includes?|sends?|receives?|carries|transmits?|converts?|produces?|requires?|works?|holds?|tracks?|measures?|protects?|reduces?|prevents?|helps?|serves?|forms?|relies on|has|have|can)\s)|\s*(?=(?:用於|用來|可用|使用|儲存|保留|提供|包含|傳送|接收|負責|需要|具有|能夠|可以)))(.+)$/is
-const contrast=/\s*[,，]?\s+(?:whereas|while|but)\s+|[，,]\s*(?:而|但)/i
+// A final "while drying" qualifies the same action, unlike "while B uses …".
+const contrast=/\s*[,，]?\s+(?:whereas|while(?!\s+[a-z]+ing$)|but)\s+|[，,]\s*(?:而|但)/i
 // "Basic access is free but readers pay for upgrades" is one labelled
 // definition. Keep both halves together so the payer stays in the evidence.
 function pricingContrast(quote){
@@ -46,7 +47,9 @@ function meaningful(s,action=false) {
   if (/^(?:the |an? )?(?:thing|object|concept|term|example|item|type|kind|word|name|definition|place|something|unknown|blank|missing|to be added|to be confirmed|see below|see above|not available|none|待補|略)$/i.test(s)) return false
   // "Compare the maps" is a task. In "lets readers compare the maps"
   // the same verb states a function. Keep the full text for the citation.
-  const check=s.replace(/^(?:(?:also|only) )?(?:lets?|helps?|allows?|enables?) [a-z-]+ (?:to )?(?:see|compare|read|find|check) (?!(?:page|chapter|above|below|your|homework)\b)/i,'')
+  // A purpose clause can describe a function too. Retain the preceding
+  // words so a separate imperative earlier in the sentence still fails.
+  const check=s.replace(/(?:^(?:(?:also|only) )?(?:lets?|helps?|allows?|enables?)| to (?:help|allow|enable)) [a-z-]+ (?:to )?(?:see|compare|read|find|check) (?!(?:page|chapter|above|below|your|homework)\b)/i,' ')
   if (/\b(?:and|the|an?|of|to|is|are|in|for|by|with|from|as|that|which|when|on|into|because)\s*$|[，,、-]$|的$|\b(?:see|please|refer to page|remember|discuss|give an example)\b/i.test(check)) return false
   if (!action&&/\b(?:read|write|answer|choose|find|check|explain|compare|describe|fill in)\b/i.test(check)) return false
   return /\p{Script=Han}/u.test(s)?key(s).length>=4:(s.match(/\p{L}+/gu)?.length??0)>=2&&key(s).length>=6
@@ -130,6 +133,27 @@ function processRows(rows,page) {
   if (new Set(items.map(r=>key(r.label))).size===items.length) return items
 }
 
+// A glossary pasted without bullets can be one paragraph. Keep an ambiguous
+// alternative local to its own line, just as with a bulleted list. Corrections,
+// unsafe text, wrapped prose and dependent clauses still veto the whole block.
+function* evidenceBlocks(source,warnings){
+  for(const block of blocks(source,warnings)){
+    const raw=block.raw
+    if(block.type==='prose'&&/\b(?:or|without)\b/i.test(raw)&&uncertain(raw)&&
+      !uncertain(raw.replace(/\b(?:or|without)\b/gi,' '))){
+      const rows=[...raw.matchAll(/[^\r\n]+/g)]
+      if(rows.length>=3&&rows.every(([s])=>{
+        const parts=s.trim().match(/^([A-Za-z][A-Za-z '-]{1,46}): ([A-Za-z][^.:!?;]+)\.$/)
+        return parts&&concept(parts[1])&&studyPair(parts[1],parts[2])
+      })){
+        for(const r of rows)yield {...block,type:'list',raw:r[0].trim(),start:block.start+r.index}
+        continue
+      }
+    }
+    yield block
+  }
+}
+
 // Record even singleton and competing claims before choosing any groups.
 // Section boundaries constrain grouping, not the scope of a contradiction.
 export function candidates(source,warnings) {
@@ -154,7 +178,7 @@ export function candidates(source,warnings) {
     if (process.length||pending.length===4||pending[0]?.kind!==row.kind) flush()
     pending.push(row)
   }
-  for (const block of blocks(source,warnings)) {
+  for (const block of evidenceBlocks(source,warnings)) {
     if (++count>2400||groups.length>=256||claims.size>=512) {limited=true;break}
     const {type,raw,page}=block
     if (type==='heading'||type==='break') {

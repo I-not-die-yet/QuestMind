@@ -1,0 +1,122 @@
+[
+  {
+    "id": "I01",
+    "topic": "Building with clay",
+    "expected": "wire",
+    "lines": [
+      "Pinching: squeezes a lump between thumb and fingers to form the walls of a hollow shape.",
+      "Coiling: builds up the sides of a pot by laying long rolls of clay on top of one another.",
+      "Slab construction: joins flat sheets of clay along their edges to make a three-dimensional form."
+    ]
+  },
+  {
+    "id": "I02",
+    "topic": "Reading strategies",
+    "expected": "wire",
+    "lines": [
+      "Skimming: reads quickly across a passage to get the main idea.",
+      "Scanning: searches a text for a particular detail without reading every word.",
+      "Inferring: combines clues in a passage with prior knowledge to work out what the writer leaves unsaid."
+    ]
+  },
+  {
+    "id": "I03",
+    "topic": "Controlling sound in a room",
+    "expected": "wire",
+    "lines": [
+      "Absorption: uses porous surfaces to take energy out of sound waves and reduce echoes.",
+      "Diffusion: scatters reflected sound in many directions to spread it more evenly around a space.",
+      "Isolation: separates parts of a structure to limit the vibrations that travel between rooms."
+    ]
+  },
+  {
+    "id": "I04",
+    "topic": "Team defence",
+    "expected": "wire",
+    "lines": [
+      "Marking: stays close to an opponent to make it harder for them to receive a pass.",
+      "Interception: cuts into the path of a pass to take possession before the ball reaches its intended player.",
+      "Double teaming: sends two defenders to pressure the same opponent and limit their options."
+    ]
+  },
+  {
+    "id": "I05",
+    "topic": "Sewing techniques",
+    "expected": "wire",
+    "lines": [
+      "Tacking: holds fabric pieces in place temporarily with long stitches that are easy to remove.",
+      "Hemming: folds a raw edge under and secures it with stitches for a neat finish.",
+      "Gathering: draws fabric along a thread into small folds so a long edge fits a shorter one."
+    ]
+  },
+  {
+    "id": "I06",
+    "topic": "Evaluating historical accounts",
+    "expected": "wire",
+    "lines": [
+      "Sourcing: examines who produced an account and why to judge the viewpoint it presents.",
+      "Corroboration: compares a claim with independent accounts to see whether they agree.",
+      "Contextualisation: interprets an event in light of the beliefs and conditions of its time."
+    ]
+  },
+  {
+    "id": "I07",
+    "topic": "Preparing mixtures for baking",
+    "expected": "wire",
+    "lines": [
+      "Creaming: beats softened fat and sugar together to trap tiny pockets of air.",
+      "Folding: gently lifts a mixture from underneath and turns it over to combine ingredients without losing much air.",
+      "Rubbing in: works small pieces of fat into flour with the fingertips to create a crumbly texture."
+    ]
+  },
+  {
+    "id": "I08",
+    "topic": "Drama rehearsal",
+    "expected": "wire",
+    "lines": [
+      "Hot seating: asks a performer questions in character to explore the motives behind their actions.",
+      "Freeze frame: has performers hold a still pose to draw attention to a key moment.",
+      "Thought tracking: lets a performer voice an unspoken idea so the audience can hear an inner conflict."
+    ]
+  },
+  {
+    "id": "I09",
+    "topic": "Features of a river system",
+    "expected": "match",
+    "lines": [
+      "Watershed divide: a ridge of high ground separating neighbouring drainage basins.",
+      "Floodplain: a broad flat area beside a river that can be covered when the river overflows its banks.",
+      "Oxbow lake: a curved body of water left behind when a bend is cut off from a river."
+    ]
+  },
+  {
+    "id": "I10",
+    "topic": "Parts of a theatre",
+    "expected": "match",
+    "lines": [
+      "Wings: the spaces just off either side of the stage hidden from the audience.",
+      "Apron: the part of a stage that projects in front of the main curtain.",
+      "Fly tower: the tall space above a stage where scenery can be raised out of sight."
+    ]
+  },
+  {
+    "id": "I11",
+    "topic": "Mechanical properties of materials",
+    "expected": "audit",
+    "lines": [
+      "Hardness: describes how well a surface resists scratches and dents.",
+      "Toughness: describes how much energy a material can absorb before it breaks.",
+      "Stiffness: describes how strongly a material resists a change in shape under a load."
+    ]
+  },
+  {
+    "id": "I12",
+    "topic": "Light transmission",
+    "expected": "audit",
+    "lines": [
+      "Transparent: lets light through with so little scattering that objects beyond appear clear.",
+      "Translucent: allows light to pass but scatters it enough to blur objects on the other side.",
+      "Opaque: blocks visible light from passing through by absorbing or reflecting it."
+    ]
+  }
+]

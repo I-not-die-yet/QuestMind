@@ -12,6 +12,8 @@ For recall questions, keep the term and its meaning together. The importer skips
 
 An **AI practice draft** can illustrate a concept poorly. Compare it with the line directly below it in **View source lines**. During a question, **Compare with my notes** shows the original clue without the heading. When asked to choose evidence, use **My notes** to review the source lines. After a correct choice the original quote appears with the draft.
 
+To try **Second look**, enable Apple AI in Play settings and paste [the three budgeting lines](play/Budgeting.txt) into a new adventure. Preview the missions and play Reed's Gazette. If you pick the wrong heading or supporting line, correct it and finish the reports. You may get a new example contrasting the two ideas you mixed up. Pick the heading, then back it up with your own notes. If the draft takes too long, choose **Practise with my notes now**. The source exercise also works offline. Finish the review in the same visit to see the correct line beside the one you confused it with. Only the first missed card can request a fresh scene.
+
 Pick **Adventure** or **ABC Quiz**. Adventure shows the route for that mission. Nori automatically heads to the first resident after the introduction. Walk manually to interrupt the route or use **F** to resume. The starter chapter still opens in town.
 
 Previewing keeps your current game intact. A rejected file leaves the previous draft in place. If a readable file produces no mission, **Edit a copy** lets you revise the extracted text and preview it again as pasted notes. This works for Markdown, TXT and single-page PDFs that fit the editor. Your original file stays unchanged. If the text supports a different game, check the reason in the preview before starting.

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "D1",
+    "topic": "Records management",
+    "expected": "wire",
+    "lines": [
+      "Redaction: hides private names before sharing a document.",
+      "Indexing: lists key topics to help readers find a page.",
+      "Archiving: stores old records for future reference."
+    ]
+  },
+  {
+    "id": "D2",
+    "topic": "Economics",
+    "expected": "wire",
+    "lines": [
+      "Subsidy: lowers production costs through a government payment.",
+      "Tariff: raises the price of imported goods through a tax.",
+      "Quota: limits the quantity of goods that can enter a country."
+    ]
+  },
+  {
+    "id": "D3",
+    "topic": "Marketing",
+    "expected": "wire",
+    "lines": [
+      "Sampling: offers a free taste to attract new customers.",
+      "Sponsorship: funds a local event to promote a brand.",
+      "Bundling: sells different products together for a single price."
+    ]
+  },
+  {
+    "id": "D4",
+    "topic": "Geography",
+    "expected": "match",
+    "lines": [
+      "Isthmus: a narrow strip of land connecting larger land areas.",
+      "Estuary: a river mouth where fresh water mixes with seawater.",
+      "Lagoon: a shallow body of water separated from the sea by a barrier."
+    ]
+  },
+  {
+    "id": "D5",
+    "topic": "ICT",
+    "expected": "wire",
+    "lines": [
+      "Cropping: removes unwanted edges from a photograph.",
+      "Resizing: changes image dimensions to fit a display.",
+      "Retouching: repairs small blemishes in a portrait."
+    ]
+  },
+  {
+    "id": "D6",
+    "topic": "Environmental science",
+    "expected": "audit",
+    "lines": [
+      "Permeability: the ease with which water flows through soil.",
+      "Porosity: the proportion of empty spaces in rock.",
+      "Albedo: the fraction of sunlight reflected by a surface."
+    ]
+  },
+  {
+    "id": "H1",
+    "topic": "Information management",
+    "expected": "wire",
+    "lines": [
+      "Deduplication: removes repeated entries from a mailing list.",
+      "Validation: checks whether an address follows the required format.",
+      "Anonymisation: removes personal identifiers before data is shared."
+    ]
+  },
+  {
+    "id": "H2",
+    "topic": "Economics",
+    "expected": "wire",
+    "lines": [
+      "Diversification: spreads investments across different industries to reduce risk.",
+      "Barter: exchanges goods directly for other goods.",
+      "Rationing: allocates limited supplies by setting a share for each person."
+    ]
+  },
+  {
+    "id": "H3",
+    "topic": "Marketing",
+    "expected": "wire",
+    "lines": [
+      "Referral: rewards existing customers for bringing a friend.",
+      "Segmentation: divides shoppers into groups with similar needs.",
+      "Positioning: highlights a distinctive benefit to stand out from competitors."
+    ]
+  },
+  {
+    "id": "H4",
+    "topic": "Geography",
+    "expected": "match",
+    "lines": [
+      "Peninsula: an area of land surrounded by water on most sides.",
+      "Archipelago: a group of islands close to each other.",
+      "Tributary: a smaller river that flows into a larger river."
+    ]
+  },
+  {
+    "id": "H5",
+    "topic": "ICT",
+    "expected": "wire",
+    "lines": [
+      "Caching: stores a temporary copy to speed up repeated requests.",
+      "Queuing: holds incoming jobs until a printer becomes available.",
+      "Mirroring: maintains an identical copy on a second drive."
+    ]
+  },
+  {
+    "id": "H6",
+    "topic": "Environmental science",
+    "expected": "wire",
+    "lines": [
+      "Composting: turns food scraps into a soil conditioner.",
+      "Mulching: covers bare ground to conserve moisture.",
+      "Terracing: creates level steps on steep slopes to reduce erosion."
+    ]
+  },
+  {
+    "id": "N1",
+    "topic": "Numerical limits",
+    "expected": "no-draft",
+    "lines": [
+      "Express: delivers a parcel within 2 hours.",
+      "Standard: delivers a parcel within 3 days.",
+      "Economy: delivers a parcel within 7 days."
+    ]
+  },
+  {
+    "id": "N2",
+    "topic": "Errands",
+    "expected": "no-mission",
+    "lines": [
+      "Pick up a postcard for my sister.",
+      "Meet the neighbours at the bakery.",
+      "Take a walk along the beach."
+    ]
+  }
+]

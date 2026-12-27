@@ -1,6 +1,8 @@
 # QuestMind | Little Harbour
 
-See [release verification](VERIFICATION.md) for the final live Mac and offline checks, including the media policy fix. The development snapshots below describe their respective builds.
+See [release verification](VERIFICATION.md) for the current HTML hash, 287 tests and desktop Chrome checks. Import [Budgeting.txt](play/Budgeting.txt) to try the Gazette's repair and Second look. Run `node evaluation/adaptive/replay-budget.mjs` for the six current recorded prompts. [Study notes](evaluation/adaptive/RESULTS.md) distinguish the familiar example, three independent evaluations and a development run. Keep captures, ratings and keys separate. The third evaluation used a fresh unseen kit.
+
+The [paired study](evaluation/comparison/README.md) covers the earlier 269-test build. The [evaluation](evaluation/README.md) covers the revised single-group router, purpose clauses, Gazette drafting and all first-edition mixes for two newspaper offers. Replay the frozen capture before changing a prompt. Keep new captures separate. The sections below describe earlier builds.
 
 ## Play build · answer extraction verification
 

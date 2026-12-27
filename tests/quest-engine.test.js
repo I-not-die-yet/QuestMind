@@ -129,6 +129,81 @@ test('A leaked label, negation or ambiguous draft affects only that message',asy
   }
 })
 
+test('Wrapping a verbatim definition in a name does not earn a source question',async()=>{
+  const drafts='1. Kai reduces file size to save storage space at work.\n2. Ben keeps a spare copy to recover his missing map.'
+  const m=await play(pressNotes,{askStory:mock(drafts,'[1]')})
+  assert.deepEqual(m.items.map(r=>r.origin),['excerpt','generated'])
+  assert.equal(m.items[0].report,m.items[0].target)
+})
+
+test('A related form of a hidden heading cannot slip through an approving rematch',async()=>{
+  for(const [label,giveaway] of [['Referral','referring'],['Rationing','rations'],['Deduplication','duplicate'],['Resizing','size']]){
+    const notes=label+': highlights unusual words in printed titles.\n'+pressNotes.split('\n')[1]
+    const draft='1. A librarian highlights unusual words like '+giveaway+' in a playbill.\n2. Ben keeps a spare copy to recover his missing map.'
+    let calls=0
+    const m=await play(notes,{askStory:p=>{
+      if(!calls++)return draft
+      return p.includes('librarian')?'[2,1]':'[1]'
+    }})
+    assert.equal(calls,2)
+    assert.deepEqual(m.items.map(r=>r.origin),['excerpt','generated'],label)
+    assert.equal(m.items[0].report,m.items[0].target)
+  }
+})
+
+test('Inserting an object into the full definition or exchanging the essential detail keeps the source',async()=>{
+  const notes='Padding: wraps fragile pieces in wool for transport.\n'+pressNotes.split('\n')[1]
+  for(const [report,expected] of [
+    ['A potter wraps fragile pieces of a vase in wool for transport.','excerpt'],
+    ['A shepherd wraps wooden posts in wool to mark a trail.','excerpt'],
+    ['A potter wraps fragile clay cups in wool before the van arrives.','generated']
+  ]){
+    const m=await play(notes,{askStory:p=>p.includes('Meanings:')?
+      p.includes(report)?'[2,1]':'[1]':reports.replace(/^1\. .+/,'1. '+report)})
+    assert.deepEqual(m.items.map(r=>r.origin),[expected,'generated'])
+    assert.equal(m.items[0].quote,notes.split('\n')[0])
+  }
+})
+
+test('A familiar purpose cannot disguise a change to a required material or method',async()=>{
+  const notes='Bookbinding: joins sheets of paper along their edges to make a lasting notebook.\n'+pressNotes.split('\n')[1]
+  for(const [report,ok] of [
+    ['A maker joins sheets of copper along their edges to make a lasting notebook.',false],
+    ['A maker joins blue sheets of paper along the edges to bind a pocket journal.',true]
+  ]){
+    const m=await play(notes,{askStory:mock(reports.replace(/^1\. .+/,'1. '+report),'[2,1]')})
+    assert.equal(m.items[0].origin,ok?'generated':'excerpt')
+    assert.equal(m.items[1].origin,'generated')
+    assert.equal(m.items[0].quote,notes.split('\n')[0])
+  }
+})
+
+test('Gazette screening leaves Chinese evidence and unrelated English words intact',async()=>{
+  const cn=await play(story[3][0],{askStory:mock('1. 小明縮小假期相片的檔案容量來節省空間。\n2. 小芳保留旅行日記的副本以還原遺失資料。','[2,1]')})
+  assert.deepEqual(cn.items.map(r=>r.origin),['generated','generated'])
+  const en=await play(pressNotes,{askStory:mock(reports.replace('Ada','A composer'),'[2,1]')})
+  assert.equal(en.items[0].origin,'generated')
+})
+
+test('Only complete, ordered echoes can be separated from their examples',async()=>{
+  const rows=pressNotes.split('\n').map(s=>s.split(': ')[1].slice(0,-1))
+  const echo=reports.replace(/^([12])\. /gm,(_,n)=>n+'. '+rows[n-1]+'\n    ')
+  for(const [text,expected] of [[echo,2],[echo.replace(rows[0],rows[1]),0],
+    [echo.replace('file size','file sizes'),0],[echo+'\nOther text',0]]){
+    const m=await play(pressNotes,{askStory:mock(text,'[2,1]')})
+    assert.equal(m.items.filter(r=>r.origin==='generated').length,expected)
+  }
+})
+
+test('A rematch cannot waive an added condition or a change in direction',async()=>{
+  const notes='Transfer: imports photos from a camera.\nCrop: cuts out unwanted edges.'
+  for(const line of ['Nia imports photos from her camera during the holidays.',
+    'Nia imports old photos and exports them to the camera.']){
+    const m=await play(notes,{askStory:mock('1. '+line+'\n2. Eli cuts out the black edges of a poster.','[1]')})
+    assert.deepEqual(m.items.map(r=>r.origin),['excerpt','generated'])
+  }
+})
+
 test('The model only tells the story. An original signal or a measurement remains identifiable',async()=>{
   const s=await play(signalNotes,{askStory:mock('1. Lin: at the quay: The rain flag rises.\n2. Sam at the pier: fog covers the harbour and the rain flag rises.\n3. Mai at the office: the last ferry arrives.','[2,1]')})
   assert.deepEqual(s.items.map(r=>r.origin),['generated','excerpt','generated'])

@@ -4,7 +4,7 @@
 
 We designed the game for secondary students who lose their place while revising, including students with ADHD. A resident gives you one task at a time. Explore in **Adventure** or switch to **ABC Quiz** at the same checkpoint. After a mistake, you can practise that step and keep the stars you earned.
 
-**[Play offline](#play-offline)** · **[Try Apple AI](#try-apple-ai)** · **[See live model replies](AI_INFERENCE_TRACE.md)** · **[Explore the architecture](ARCHITECTURE.md)**
+**[Four-page project tour (PDF)](docs/QuestMind.pdf)** · **[Play offline](#play-offline)** · **[What does AI change?](#what-does-ai-change)** · **[Check the evidence](evaluation/adaptive/RESULTS.md)** · **[Try Apple AI](#try-apple-ai)** · **[Architecture](ARCHITECTURE.md)**
 
 | Biology · predict what changes | ICT · try a different device |
 | --- | --- |
@@ -21,18 +21,54 @@ We designed the game for secondary students who lose their place while revising,
 
 ## What does AI change?
 
-**The same notes can lead to a different action.** In a controlled test, we gave the importer three definitions about materials. Local rules selected a game about restoring missing headlines. Enabling only the Apple AI router selected a different task at the same press. Turn the heading wheel until *elasticity* matches “the ability to return to the original shape after stretching”, then stamp the proof. The terms, clues and correct answers stayed identical.
+### Can you reuse a winning strategy?
 
-**The same move can have a different consequence.** In the Harbour Post, players must keep the paper free, pay the printer and retain 950 readers. We filled the same three slots twice with two ads and a free news story.
+You have three spaces in the Harbour Post. Keep the paper free, pay the printer and retain at least 950 readers. With the same [business notes](play/Harbour-studio.md), we tried two ads and a free news story in two opening events.
 
 | Offline · pier shops | Apple AI selection · festival sponsors |
 | --- | --- |
 | ![Two ads sold and five dollars left after printing](docs/screenshots/offpost-paper.jpg) | ![Only one ad sold and the edition fell ten dollars short](docs/screenshots/post-paper.jpg) |
 | Two buyers paid $70. Printing cost $65. **$5 left.** | One buyer paid $35. Printing cost $45. **$10 short.** |
 
-The festival had only one buyer, so the second ad earned nothing. Swapping it for **Pro tools** brought in $14 and left **$4 after printing**. The model chose one of two offers for each of three funding models. Game code set demand, calculated the fictional figures and explained the result.
+The festival had only one buyer. Who else could pay? The next line of the notes says *“Basic access is free but readers pay for premium features.”* Replace the unsold ad with **Pro tools**. Readers pay $14 for extra features and the paper finishes **$4 ahead**. You just used **freemium** to cover the shortfall.
 
-[Inspect the recorded selections and replay the newspaper calculation without a Mac.](AI_INFERENCE_TRACE.md)
+We checked every first-edition layout. Of **20 distinct mixes**, one worked at the pier and two worked at the festival. **None worked in both.** Apple's on-device model chose from authored events. The simulator set demand, costs and readership. [See the live replies](AI_INFERENCE_TRACE.md#2-which-newspaper-layout-pays-the-printer) or run `node evaluation/editions.mjs` to [check all 20 mixes](evaluation/README.md) without a Mac.
+
+### Can you apply a definition?
+
+A student uploads this note. *“Saving: sets money aside for a future purchase.”* In both versions, Reed needs a headline for the Gazette. The difference comes after you choose **Saving**.
+
+| Offline · recognise the definition | Apple AI · interpret a new situation | Back it up with evidence |
+| --- | --- | --- |
+| ![Reed shows the definition from the note](docs/screenshots/budget-offline.png) | ![Reed asks about a bakery setting coins aside for an oven](docs/screenshots/budget-ai.png) | ![The borrowing line is rejected and the player can try again](docs/screenshots/budget-retry.png) |
+
+The bakery and oven come from the model. The answer and supporting line come from the student. Pick the line about repaying a loan and Reed tells you why it belongs to **Borrowing**. Pick the right line and [the original quotation appears](docs/screenshots/budget-proof.png). The missed step returns for practice.
+
+### What changes after a mistake?
+
+In a live development run, we confused **Saving** and **Borrowing**. When we reached **Second look**, the bakery was gone. A florist was setting cash aside for a delivery van. Reed offered just the two headings we had confused, then asked us to find the supporting line among all three notes. The game showed both definitions on the same card.
+
+[See the new question](docs/screenshots/budget-current-practice.png) · [Compare both definitions](docs/screenshots/budget-current-contrast.png) · [Inspect six local model calls](evaluation/adaptive/budget-v3.json)
+
+To try it, [enable Apple AI](#try-apple-ai) and paste [Budgeting.txt](play/Budgeting.txt) into **Create My Adventure**. Fresh examples vary. If the game cannot verify a new example, you can still practise with your own words. To replay the current recorded example without a Mac, run `node evaluation/adaptive/replay-budget.mjs`.
+
+### How often did it work?
+
+The florist is one successful example. In a [blind review on 12 new sets of notes](evaluation/adaptive/RESULTS.md#third-independent-evaluation), the game offered a new practice scene for three simulated mistakes. One of the three passed all editorial checks. The other two omitted or changed an important detail. Students can always compare the original lines during review. We have yet to test the effect on learning.
+
+**Earlier activity comparison, before targeted generation.** We ran the same 12 synthetic glossaries once in each mode. Each had three short English definitions. We set the intended activity for each group before running the game.
+
+| What the player got | Offline | With Apple AI |
+| --- | ---: | ---: |
+| Intended activity | 9/12 (75%) | **10/12 (83.3%)** |
+| Source lines recovered exactly | 32/36 | 32/36 |
+| New situations passing review, out of 24 eligible lines | Original clues only | **4/24**, in 2 of 8 groups |
+
+The model recognised that fabric properties and weather measurements made good comparison tasks. It also switched map reading away from the intended activity. Of five new reports shown, four passed our writing review and one stayed too close to the definition. We counted all 24 eligible lines, including fallbacks and missing material.
+
+**Where did AI help most?** Across all 36 groups, including 24 used in development, matching objects or places improved from 2/6 to 5/6, and comparing properties improved from 0/5 to 3/5. The local rules already handled action descriptions well, scoring 22/25 against 21/25 with AI. Overall, the game matched our chosen activity in **24/36 offline runs and 29/36 AI-assisted runs**. These small product checks cannot establish a gain in learning or a general AI accuracy rate.
+
+[Inspect every new report, the failed experiment and replay commands](evaluation/comparison/README.md) · [See the earlier farmer example](evaluation/README.md)
 
 ## Try Apple AI
 
@@ -77,7 +113,7 @@ PDF.js reads the file in the browser. In Mac mode, selected text can reach the o
 
 ## Verify or rebuild
 
-The [release checks](VERIFICATION.md) separate 259 automated tests from live Apple AI and offline browser runs. We have not measured learning gains or ADHD-related outcomes.
+The [release checks](VERIFICATION.md) separate 287 automated tests, live Apple AI calls, recorded replays and offline browser runs. We have not measured learning gains or ADHD-related outcomes.
 
 With recent Node.js, run `node --test tests/*.test.js greybox/layout.test.js` for the local suite. To rebuild from source, run `npm install` and then `npm run build`. The build replaces `QuestMind-Adventure.html` and embeds the game, PDF reader, music and meadow sequence.
 

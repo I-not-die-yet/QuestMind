@@ -1,0 +1,12 @@
+# Second look • paired engineering check
+
+The developer freezes the build before seeing the independent topics. The independent kit lives outside the game. Keep the deck, key and raw calls separate. Use synthetic notes only.
+
+* Each of 12 groups supplies three English definitions and a simulated confusion between two of them. All 36 lines and all 12 confusions stay in the denominators, including routing misses, unavailable services and rejected drafts.
+* Offline runs the importer without the service. Original uses the same screens and one writing pass. Revised replays the original requests with hash checks, then calls the local model for a single optional rewrite batch and one targeted practice attempt, each with at most one further matching call. This isolates the extra passes. “Original” here means the common first pass of this build, not the binary from an earlier study.
+* The importer only sees the note lines. After import, the runner calls the same practice generator as the game with the two row IDs corresponding to the simulated mistake. A follow-up counts only when both rows were recovered in the same Gazette mission. It is a function-level check of available content. A separate browser check exercises the controls and reward.
+* A report is recorded in its exact original line slot. Missing or rejected reports are null. The source check covers quote, page, label, meaning and solution alignment on returned Gazette rows. Retrieval omissions remain null. This mechanical check cannot assess semantics.
+* Calls per arm include shared requests. Revised milliseconds are the original import plus additional generation and verification time. The live game can do practice work while players read. This sum does not estimate student waiting time. Raw traces store each physical request hash and reply once. Replay preserves original timings.
+* A reviewer sees three shuffled source lines for every unique generated card. The game narrows the fresh heading question to the two confused concepts before asking for a source. Do not infer an educational effect or a student accuracy score. A generation count of zero offline says nothing about the quality of source-based practice.
+
+From the repository root, run `node evaluation/adaptive/run.mjs --live PATH_TO_KIT` on a compatible Mac with port 4179 free. The runner refuses to overwrite captures. Use `node evaluation/adaptive/run.mjs --replay PATH_TO_KIT` for a network-free check. Build the blind deck and score it independently following the kit protocol. Do not score without ratings.

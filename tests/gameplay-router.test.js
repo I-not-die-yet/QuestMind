@@ -38,6 +38,32 @@ test('Apple route suggestions only affect eligible pairs, never citations, templ
   assert.equal(calls,0)
 })
 
+test('A single lesson accepts one activity word and rejects mixed instructions',async()=>{
+  for(const [word,mode] of [[' Apply\n','wire'],['identify','match'],['COMPARE','audit'],['unclear'],['identify or apply'],['compare.']]){
+    const {missions:[m]}=await run(pressNotes,{askRoute:prompt=>{
+      assert.match(prompt,/one word/)
+      return word
+    }})
+    assert.equal(m.mode,mode||'wire')
+    assert.equal(m.routeBy,mode?'model':undefined)
+    assert.deepEqual(m.items.map(r=>r.quote),pressNotes.split('\n'))
+  }
+})
+
+test('A sole verb-led press case spends the model call on examples and keeps local routing credit',async()=>{
+  const calls=[]
+  const runWithWriter=text=>run(text,{askRoute:()=>{calls.push('pick');return 'identify'},
+    askStory:()=>{calls.push('draft');return '[]'}})
+  const {missions:[m]}=await runWithWriter(pressNotes)
+  assert.deepEqual(calls,['draft'])
+  assert.equal(m.routeBy,undefined)
+  assert.equal(m.mode,'wire')
+  assert.equal(m.engine,'local')
+  assert.deepEqual(m.items.map(r=>r.report),m.items.map(r=>r.target))
+  await runWithWriter(glossarySample)
+  assert.deepEqual(calls,['draft','pick'])
+})
+
 test('One batched choice per group. Malformed output defers to local play',async()=>{
   const notes=[pressNotes,glossarySample]
   const missions=await Promise.all(notes.map(async s=>(await prepareAdventure([s])).missions[0]))

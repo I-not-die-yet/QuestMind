@@ -83,7 +83,7 @@ export const archiveEvidence=(m,label='Inspect the evidence',sample='',compare=f
     (compare&&row.origin==='generated'?draftText(row):'')+
     `<small>Page ${escape(row.page)}</small><blockquote>${escape(row.quote)}</blockquote>`).join('')}</details>`
 
-export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,repeat,checkpoint,save,quick=false,cue}){
+export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,repeat,checkpoint,save,quick=false,cue,makePractice}){
   const count=m.items.length,trip=archiveTrip(m.mode)
   const startup=m.mode==='startup',match=m.mode==='match'||startup,printing=m.mode==='restore',audit=m.mode==='audit'
   const incident=m.mode==='incident',kit=m.mode==='kit',wire=m.mode==='wire',signal=m.mode==='signal'
@@ -204,20 +204,53 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       '<p role="status" id="tip"></p>',actions)
     if(state.wrong)feedback()
   }
+  // Start while the student continues filing. No new model text goes into
+  // the checkpoint. Returning later still works with the source-only review.
+  const confusions=new Map()
+  let practice
+  function preparePractice(card,wrong){
+    if(!wire||repeat||state.index>=count)return
+    // Keep the first comparison for each missed card, even when the player
+    // skips the model. Only the first mistake can start a generation job.
+    if(!confusions.has(card.id))confusions.set(card.id,wrong)
+    if(!makePractice||state.missed.length||practice)return
+    const job=practice={card,wrong,pending:true,controller:new AbortController()}
+    job.done=Promise.resolve().then(()=>makePractice(card.id,wrong,job.controller.signal))
+      .catch(()=>undefined).then(text=>{job.pending=false;job.text=text})
+  }
+  function waitForPractice(card){
+    const job=practice
+    show('Second look','<p role="status">Reed is checking a new example against your notes…</p>'+
+      btn('useNotes','Practise with my notes now','secondary'),{useNotes:()=>{
+        job.controller.abort()
+        practice=undefined
+        newsroom(card)
+      }},m.id)
+    heading()
+    const button=dialog.querySelector('[data-do=useNotes]')
+    job.done.then(()=>{
+      if(practice===job&&dialog.open&&button&&dialog.querySelector('[data-do=useNotes]')===button&&
+        currentCard(m,state)===card)newsroom(card)
+    })
+  }
   // The model never supplies a button, a correct choice or a source line.
-  // Replay and missed cards ask for the association in the other direction.
   function newsroom(card){
     const review=state.index>=count
-    const reverse=!!repeat!==review
-    const generated=card.origin==='generated'
+    const confused=review&&byId(confusions.get(card.id))
+    const retry=review&&practice?.card===card
+    if(retry&&practice.pending)return waitForPractice(card)
+    const fresh=retry&&practice.text
+    const example=fresh?{...card,report:fresh,origin:'generated'}:card
+    const reverse=!fresh&&!!repeat!==review
+    const generated=example.origin==='generated'
     const supporting=!!state.evidenceDeck
     const pickLine=reverse||supporting
     const position=review?'Second look · '+(state.index-count+1)+' of '+state.missed.length:
       (signal?'Signal ':kit?'Request ':'Report ')+(state.index+1)+' of '+count
-    const origin=reverse?'From your notes':generated?draftLabel:kit?'Crew request':'Note excerpt'
+    const origin=fresh?'New example · '+draftLabel:reverse?'From your notes':generated?draftLabel:kit?'Crew request':'Note excerpt'
     const title=pickLine?(signal?'Which signal calls for this?':kit?'What does it measure?':'Which line supports it?'):
-      signal?'Send a response':kit?'Pack the survey kit':'Pick the missing heading'
-    const headline=reverse?card.label:card.report
+      fresh?'Which of the two fits?':signal?'Send a response':kit?'Pack the survey kit':'Pick the missing heading'
+    const headline=reverse?card.label:example.report
     const report='<div class="dispatch-slip"><small>'+position+' · '+origin+'</small>'+
       '<strong>'+escape(headline)+'</strong>'+
       (supporting?'<p class="note-strip">Heading · '+escape(card.label)+'</p>':
@@ -232,8 +265,9 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
     }
     if(state.confirmed){
       panel(signal?'Response sent':kit?'Ready for the ferry':'Cleared for print',
-        '<div class="dispatch-slip accepted">'+(generated&&!reverse?draftText(card):'')+
-        '<small>✓ '+escape(card.label)+' · Page '+card.page+'</small><strong>'+escape(card.quote)+'</strong></div>'+
+        '<div class="dispatch-slip accepted">'+(generated&&!reverse?draftText(example):'')+
+        '<small>✓ '+escape(card.label)+' · Page '+card.page+'</small><strong>'+escape(card.quote)+'</strong>'+
+        (confused?'<p>Compare with your earlier choice · Page '+confused.page+'<br>'+escape(confused.quote)+'</p>':'')+'</div>'+
         btn('resolve',state.index+1===count+state.missed.length?(signal?'Review the log':kit?'Check the kit':'Check the edition'):'Next message'),
         {resolve:()=>{
           if(!state.confirmed||currentCard(m,state)!==card)return
@@ -250,12 +284,14 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       tip.scrollIntoView({block:'nearest'})
     }
     const actions={}
-    const options=(state.evidenceDeck||state.deck).map((id,i)=>{
+    const headings=fresh?state.deck.filter(id=>id===card.id||id===practice.wrong):state.deck
+    const options=(state.evidenceDeck||headings).map((id,i)=>{
       const key='record'+i
       actions[key]=()=>{
         if(currentCard(m,state)!==card||state.confirmed||supporting!==!!state.evidenceDeck)return
         cue?.(id===card.id?'correct':'retry')
         if(id!==card.id){
+          preparePractice(card,id)
           missed(m,state,card,id);persist();feedback();return
         }
         if(wire&&generated&&!pickLine){
@@ -296,7 +332,7 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
     if(kit||wire||signal){
       if(card)return newsroom(card)
       const list=state.order.map(id=>'<li>✓ '+escape(byId(id).label)+'</li>').join('')
-      const reviewed=state.missed.length?'<p>You checked '+state.missed.length+' again from the other direction.</p>':''
+      const reviewed=state.missed.length?'<p>You revisited '+state.missed.length+' tricky '+(state.missed.length===1?'concept':'concepts')+'.</p>':''
       show(signal?'All signals answered':kit?'Kit packed':'Edition ready','<ul class="manifest">'+list+'</ul>'+reviewed+
         btn('finish',repeat?'See result':trip.finish)+source(m),{finish},m.id,true)
       heading()

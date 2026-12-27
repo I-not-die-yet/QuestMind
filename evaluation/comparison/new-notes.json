@@ -1,0 +1,62 @@
+[
+  {"id":"F01","topic":"Looking after a collection","expected":"wire","lines":[
+    "Cataloguing: records details of each object so people can find it.",
+    "Restoration: repairs damage to return an object to its earlier appearance.",
+    "Conservation: controls the environment to prevent further damage."
+  ]},
+  {"id":"F02","topic":"Preparing a meal","expected":"wire","lines":[
+    "Steaming: cooks food above boiling water using the rising vapour.",
+    "Grilling: cooks food under direct heat.",
+    "Marinating: soaks food in seasoned liquid to add flavour."
+  ]},
+  {"id":"F03","topic":"Personal budgeting","expected":"wire","lines":[
+    "Saving: sets money aside for a future purchase.",
+    "Borrowing: receives money that must be paid back later.",
+    "Donating: gives money to support a cause."
+  ]},
+  {"id":"F04","topic":"Reading a map","expected":"wire","lines":[
+    "Contour lines: connect points of equal height.",
+    "Legend: explains the symbols used on a map.",
+    "Scale bar: shows how a distance on the map relates to distance on the ground."
+  ]},
+  {"id":"F05","topic":"Water treatment","expected":"wire","lines":[
+    "Screening: traps large pieces of waste on a metal grid.",
+    "Sedimentation: lets heavy particles settle at the bottom of a tank.",
+    "Filtration: passes water through a layer of sand to remove small particles."
+  ]},
+  {"id":"F06","topic":"Stage lighting","expected":"wire","lines":[
+    "Backlighting: places a light behind a performer to create a silhouette.",
+    "Spotlighting: directs a narrow beam onto a single performer.",
+    "Colour mixing: combines beams of different colours to create a new shade."
+  ]},
+  {"id":"F07","topic":"Caring for a garden","expected":"wire","lines":[
+    "Pruning: cuts away damaged branches to encourage healthy growth.",
+    "Transplanting: moves a growing plant to a new location.",
+    "Weeding: removes unwanted plants that compete with crops for space."
+  ]},
+  {"id":"F08","topic":"Organising a survey","expected":"wire","lines":[
+    "Pilot study: tests a questionnaire with a small group before the main survey.",
+    "Random selection: gives every member of a population an equal chance of being chosen.",
+    "Follow-up: contacts people again to collect missing responses."
+  ]},
+  {"id":"F09","topic":"Mountain features","expected":"match","lines":[
+    "Summit: the highest point of a mountain.",
+    "Pass: a low route between two peaks.",
+    "Valley: a long area of lower land between hills."
+  ]},
+  {"id":"F10","topic":"Parts of a ship","expected":"match","lines":[
+    "Bow: the front end of a ship.",
+    "Stern: the rear end of a ship.",
+    "Keel: a structural beam along the bottom of a vessel."
+  ]},
+  {"id":"F11","topic":"Properties of fabrics","expected":"audit","lines":[
+    "Elasticity: the ability to return to the original shape after stretching.",
+    "Durability: the ability to withstand wear over time.",
+    "Insulation: the ability to slow the transfer of heat."
+  ]},
+  {"id":"F12","topic":"Weather observations","expected":"audit","lines":[
+    "Humidity: the amount of water vapour in the air.",
+    "Visibility: the distance at which objects can be seen clearly.",
+    "Air pressure: the force exerted by the atmosphere per unit area."
+  ]}
+]

@@ -4,12 +4,13 @@ The browser owns the map, mission rules, source references and answers. The opti
 
 ## Technical review path
 
-Start with the [live inference trace and offline replay](AI_INFERENCE_TRACE.md). The [browser checks](VERIFICATION.md) cover the shipped HTML. Use the table to follow each decision from its input to its effect in the game.
+Start with the [strategy comparison and report review](evaluation/README.md). The [inference trace](AI_INFERENCE_TRACE.md) records raw selections. The [browser checks](VERIFICATION.md) cover the packaged HTML.
 
 | Question | Trace through the code | Check |
 | --- | --- | --- |
 | Who chose the geography game? | [Harbour studio](play/Harbour-studio.md) supplies terms and meanings. [Routing](adventure/gameplay-router.js) accepts a supported choice. [Preview](adventure/desk.js) shows its origin. The same activity can be selected locally. | [Routing tests](tests/gameplay-router.test.js) and [trace tests](tests/mission-trace.test.js) |
-| Who decides how much an ad earns? | [Funding evidence and event IDs](adventure/ai/business.js) determine the available scenario. [Simulation](adventure/startup.js) applies demand, revenue and readership rules. [Feedback](adventure/post.js) explains the shortfall. | [Newspaper tests](tests/startup.test.js) and the two first editions in the [README](README.md) |
+| Who decides how much an ad earns? | [Funding evidence and event IDs](adventure/ai/business.js) determine the available scenario. [Simulation](adventure/startup.js) applies demand, revenue and readership rules. [Feedback](adventure/post.js) explains the shortfall. | [Newspaper tests](tests/startup.test.js) and [every first-edition mix](evaluation/editions.mjs) |
+| What if a report loses a key detail? | [Draft checks](adventure/quest-engine.js) can reject the text. Some errors survive. The [Gazette](adventure/archive.js) asks the student to support an accepted report with an original line. | [Encounter check](evaluation/check.mjs) and [editorial review](evaluation/README.md#all-accepted-reports) |
 | What if the model returns a bad reference? | The [maths planner](adventure/ai/index.js) resolves one-based evidence IDs against the supplied candidates. An ID of zero cannot select a candidate. The game keeps a local choice. | [Live selection example](VERIFICATION.md#additional-live-selection-check) and [AI case tests](tests/ai-cases.test.js) |
 | What happens after an incorrect answer? | [Field play](adventure/field-play.js) handles the warehouse test. [Adaptive practice](adventure/adaptive.js) records missed steps and [practice](adventure/practice.js) offers a follow-up. | [Practice tests](tests/adaptive.test.js) and the [two-page PDF](play/Field-notes.pdf) |
 
@@ -31,6 +32,8 @@ flowchart TD
     Route --> Draft["Optional reports: filter and check meaning"]
     Route --> Preview["Preview source and accepted decisions"]
     Draft --> Preview
+    Draft -.-> Repair["One optional rewrite of failed Gazette rows"]
+    Repair --> Recheck["Recheck or keep the source"] --> Preview
     Direct --> Preview
     Preview --> Game["Play an authored encounter or ABC Quiz"]
     Game --> Retry["Practise missed steps without losing stars"]
@@ -54,9 +57,19 @@ Retrieval is scoped to the current import. No persistent vector database is requ
 
 [The quest engine](adventure/quest-engine.js) treats each lesson group separately. With the picker enabled, it can add one non-overlapping condition and response group when fewer than three archive trips exist.
 
-- **Route a definition set.** For eligible interchangeable pairs, [the router](adventure/gameplay-router.js) accepts one choice per group. Codes 1, 2 and 3 map to drawers, proofing and the Gazette. Zero, missing or malformed selections fall back to local matching. [Tests](tests/gameplay-router.test.js) check that routing preserves the source pairs and solution.
+- **Route a definition set.** For a single eligible group, [the router](adventure/gameplay-router.js) requests `identify`, `compare`, `apply` or `unclear`. These map to drawers, proofing, the Gazette or a local decision. Multiple groups use numeric choices, which also work for a single group. Missing or malformed selections fall back to local matching. [Tests](tests/gameplay-router.test.js) check that routing preserves the source pairs and solution.
+- **Keep an existing local route.** With writing enabled and a single eligible archive activity, the game can retain the local Gazette choice and skip the routing call. Each clue must begin with a word of at least four Latin letters ending in “s”, have two more words and contain no digits. This rough English verb heuristic can also match nouns. The route stays local even when the model writes the clues.
 - **Plan a newspaper campaign.** [Business checks](adventure/ai/business.js) first require two or three distinct, supported payer relationships. Each has two authored events. The model chooses one per relationship, and the game checks that the plan covers the same set of payers. Invalid plans fall back to a local campaign. An explicit empty array keeps the original exercise. A valid campaign takes priority over report writing.
-- **Draft a report.** At most one eligible group receives a writing pass per import. The game filters drafts for issues such as duplicate clues, leaked answers or changed quantities. A second call asks the same model to match remaining drafts to reordered meanings without the original IDs. Only matches to the original rows replace local text. This consistency check can miss a shared misunderstanding. The source remains available.
+- **Draft a report.** At most one eligible group receives a writing pass per import. The Gazette asks for a concrete example of an action. For English instructions and third-person methods with an explicit purpose, it separates the action from its goal and supplies object hints from the note. The model sees no heading or answer ID. Other activities have separate prompts. Local checks reject duplicates, literal answers, numerical risks and changes to markers such as “import” and “export”.
+- **Screen before play.** A second call asks the same model to match surviving reports to reordered meanings without the original IDs. Only a match to the original row can replace that clue. After this check, the game screens plain English Gazette drafts for common forms of single-word answers, definitions copied with extra words inserted and missing details of an action or its object. These heuristics can reject good paraphrases. A rejected Gazette draft can receive one repair attempt. Unresolved rows retain their source clues. The model can repeat its own mistake, so the original line stays available. See the [paired comparison](evaluation/comparison/README.md) for a review of accepted reports.
+
+## Repair and targeted practice
+
+- **One repair batch.** [The importer](adventure/import-cases.js) supplies a separate rewrite callback. [The writer](adventure/quest-engine.js) can retry eligible English actions from the Gazette. It sends the failed meanings and guidance, omitting rejected model prose. For a method, the second prompt asks for a practical need in a new setting. Word checks look for the equipment, the object and signs of a changed purpose. They can miss a substitution or reject a valid synonym. It preserves accepted reports and checks replacements for giveaways, copied wording, essential details and a second match against all meanings. Malformed responses and mismatches can leave the source unchanged. This is a consistency check by the same model.
+- **One generation request per encounter.** [The Gazette](adventure/archive.js) uses the first wrong heading or evidence line to identify the correct row and the mistaken one. When enabled, [the Mac integration](adventure/quests.js) can request a new example while the learner continues. A procedure prompts for two alternative scenes in a single call. A short verb-led definition prompts for one. Surviving candidates are checked in one more call against the reordered source meanings. Each verdict belongs to its own candidate, even when both target the same row. At most one reaches the learner. A fresh example offers the two confused headings, followed by the full evidence deck. The game supplies the choices, original evidence and scoring. It never asks the model to grade a student.
+- **Continuity.** The new example exists only in the open encounter. A player can skip a pending request. Without an accepted example, the existing reverse exercise remains available. For every missed Gazette card, the game remembers the first wrong choice within the open encounter. After the player gets the review right, it shows the correct quote beside that earlier choice, including when offline. Reopening restores the missed IDs but drops the temporary comparison and generated practice text. There is no change to rewards or the saved progress format.
+
+[Targeted practice tests](tests/adaptive-reports.test.js) · [Trace, limitations and independent results](evaluation/adaptive/RESULTS.md)
 
 ## Asset library
 

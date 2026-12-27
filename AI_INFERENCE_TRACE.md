@@ -1,12 +1,16 @@
 # AI inference trace · 27 December 2026
 
+[Follow a mistake through six local calls](evaluation/adaptive/RESULTS.md) for the newer Gazette build. The sections below cover earlier builds.
+
 **What changed when we enabled the model?** In one test, the same three definitions led to a different game. In another, the same newspaper layout went from covering costs to missing the bill by $10. Both outcomes can be inspected without a Mac.
 
-We used synthetic notes with the game code in `582441c`. The tables separate live model replies, actions the game accepted, and an offline replay. Replies below omit trailing whitespace. These are individual examples, not an accuracy benchmark. [Browser setup and file hashes](VERIFICATION.md) · [Decision logic](ARCHITECTURE.md)
+These historical examples used synthetic notes and game code from `582441c`. Replies omit trailing whitespace. The [updated comparison](evaluation/README.md) includes request hashes, [captured replies](evaluation/capture.jsonl), an offline replay and a review of every accepted report. [Browser setup and file hashes](VERIFICATION.md) · [Decision logic](ARCHITECTURE.md)
+
+The [release comparison](evaluation/comparison/README.md) includes new live captures, rubric scores and instructions for replaying the same replies without a model.
 
 ## 1. Same definitions, different activity
 
-We called [prepareAdventure](adventure/import-cases.js) twice per input with story activities enabled. First we used local rules. Then we connected only `askRoute` to Apple’s on-device model. Each call used the [router’s own prompt](adventure/gameplay-router.js) and the same `fm respond --model system --greedy --no-stream` invocation as [the server](server.mjs). This isolated the router from ranking and story writing. It was a module test, separate from the browser runs below.
+We called [prepareAdventure](adventure/import-cases.js) twice per input with story activities enabled. First we used local rules. Then we connected only `askRoute` to Apple’s on-device model. Each call used the [original routing prompt](https://github.com/I-not-die-yet/QuestMind/blob/582441c724bf0bf25b891cae7c45571cfe9a8489/adventure/gameplay-router.js) and the same `fm respond --model system --greedy --no-stream` invocation as [the server](server.mjs). This isolated the router from ranking and story writing. It was a module test, separate from the browser runs below.
 
 | Notes | Local choice | Live reply | Accepted activity | Player action |
 | --- | --- | --- | --- | --- |
@@ -65,6 +69,8 @@ The first event ID, `2`, selects festival sponsors. [Game rules](adventure/start
 The second ad had no buyer. Pro tools earned $14 from a different source. All figures are simulated. The model selected an offer, and the game applied its buyer limit and costs.
 
 ### Replay the arithmetic without Apple AI
+
+The [earlier browser check](VERIFICATION.md) returned the same campaign selection, `[2,3,5]`, and the updated geography reply `identify`. Run `node evaluation/editions.mjs` to compare every first-edition layout, or use the shorter example below to follow one retry.
 
 Run this from the repository root in a POSIX shell with recent Node.js. The snippet supplies the recorded campaign reply to the real importer. It makes no model or network calls. It checks the consequence of the selection, independently of inference.
 

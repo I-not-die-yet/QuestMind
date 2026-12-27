@@ -16,7 +16,7 @@ import {buildMissions,understand} from '../src/learning.js'
 import {stories,fieldSource,fieldRule,fieldResult,isExcursion} from './field.js'
 import {archiveEncounter,archiveEvidence,timelineSample,glossarySample,passageSample} from './archive.js'
 import {businessNotes} from './ai/business.js'
-import {weatherNotes,tradeNotes,pressNotes,signalNotes,harbourNotes} from './quest-engine.js'
+import {weatherNotes,tradeNotes,pressNotes,signalNotes,harbourNotes,practiceReport} from './quest-engine.js'
 import {prepareAdventure} from './import-cases.js'
 import {startRounds,fileRound,progress} from './rounds.js'
 import {fieldEncounter} from './field-play.js'
@@ -75,8 +75,10 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   let menu=true,started=!!previous,guide,film,scenery
   restorePosition(game.position)
   const modelReady=hosted&&fetch('/ready',{signal:AbortSignal.timeout(1500)}).then(r=>r.text()).then(t=>{available=t==='fm'}).catch(()=>{})
-  const ask=task=>hosted&&available&&prefs.ai?async prompt=>{
-    const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,task}),signal:AbortSignal.timeout(15000)})
+  const ask=(task,cancel)=>hosted&&available&&prefs.ai?async prompt=>{
+    const timeout=AbortSignal.timeout(15000)
+    const signal=cancel?AbortSignal.any([cancel,timeout]):timeout
+    const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,task}),signal})
     if(!r.ok)throw Error('Local AI unavailable')
     return r.text()
   }:undefined
@@ -394,6 +396,8 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   function playField(m,i,repeat=false,quiz=false,original=m){
     const play=m.id==='archive'?archiveEncounter:fieldEncounter
     const options={show:(...args)=>{show(...args);if(!repeat)switchControl(m);else if(quiz)letters()},btn,source,dialog,repeat,quick:quiz,checkpoint:game.steps,save,
+      makePractice:!repeat&&m.mode==='wire'&&hosted&&available&&prefs.ai?(id,wrong,signal)=>
+        practiceReport(m,id,wrong,prompt=>dialog.open&&mission(m.id)===m?ask('missions',signal)?.(prompt):undefined):undefined,
       cue,miss:key=>{if(!repeat){remember(game,m,key);save()}},
       advance:()=>{game.steps[m.id]=i+1;walk(m,true)},
       finish:totals=>{
@@ -968,6 +972,8 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
           route:'Choosing games for your notes…',
           writeScene:'Writing a story on this Mac…',
           checkScene:'Matching practice drafts to source lines…',
+          reviseScene:'Rewriting unmatched examples on this Mac…',
+          checkRevision:'Checking the revised examples against your notes…',
           lecture:'Connecting ideas from your notes…',
           archivePlan:ask()?'Choosing an archive task on this Mac…':'Sorting the archive records…',
           verify:'Checking the evidence…'
@@ -976,7 +982,7 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
         const active=fn=>fn&&((...args)=>version===revision?fn(...args):undefined)
         const result=await prepareAdventure(pages,{
           ask:active(ask('plan')),askField:active(ask('field')),askMission:active(ask('missions')),
-          storyCases:draft.storyCases,askStory:active(ask('missions')),askRoute:active(ask('missions')),
+          storyCases:draft.storyCases,askStory:active(ask('missions')),askRevision:active(ask('missions')),askRoute:active(ask('missions')),
           rank:hosted&&prefs.ai&&available?active(rank):undefined,
           onStage:step=>status(stages[step]||'Matching your notes…',sourceLabel+' · Preview before you play')
         })
