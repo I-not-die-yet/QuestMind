@@ -1,10 +1,34 @@
-# QuestMind · How the game was built and checked
+# QuestMind · How three coding agents worked together
 
-**One page, three playable cases.** A food-chain arrow once made a receipt on the same page disappear from the maths search. The [mixed notes](play/Mixed-notes.txt) let you reproduce the conflict and check its resolution in the Adventure build.
+**The project lead passed written briefs and files between Codex, DeepSeek Harness and Gemini.** The agents helped build and test the game. The optional model that writes scenarios during play runs on a compatible Mac.
+
+```mermaid
+flowchart TD
+    A["DeepSeek Harness<br/>Extract source lines and test the rules"] --> B["Codex<br/>Connect evidence to playable missions"]
+    B --> C["Freeze the build"]
+    C --> D["Run the same notes with and without repair"]
+    E["Gemini<br/>Prepare unseen notes and simulated mistakes"] --> D
+    D --> F["DeepSeek Harness<br/>Review shuffled cards without the answer key"]
+    F --> G["Codex<br/>Revise checks and test the next build"]
+```
+
+## What a blind review changed
+
+In [round two](evaluation/adaptive/RESULTS.md#second-independent-evaluation), DeepSeek Harness matched all 15 cards to their intended concepts. It also flagged every card for giving away the answer. We changed how the game separates an action from its object and goal. For a missed procedure, the model can now propose two new situations and the game checks each surviving candidate against the notes.
+
+For [round three](evaluation/adaptive/RESULTS.md#third-independent-evaluation), Gemini supplied 12 fresh sets of notes. Both versions shared the same first drafts. With one writing pass, **2 of 12 sets** yielded at least one passing example. With repair and targeted practice, **4 of 12** did. Median processing time rose from 4.37 to 8.81 seconds per set. Only 4 of 17 distinct cards passed every check by a single AI reviewer. The [test](evaluation/adaptive/README.md) measures writing quality. Student learning remains untested.
+
+**Replay a separate development example.** The game sent only the rejected Borrowing draft back for repair. When we chose Borrowing for a bakery saving for an oven, the next practice question asked about a florist saving for a van. The [offline replay](evaluation/adaptive/replay-budget.mjs) checks [six recorded Apple replies](evaluation/adaptive/budget-v3.json) and verifies that the source lines and answer key stayed intact.
+
+```sh
+node evaluation/adaptive/replay-budget.mjs
+```
 
 ## Try the handoff in the game
 
-1. Open [QuestMind Adventure](QuestMind-Adventure.html) in a fresh tab. Choose **Create My Adventure**, select [Mixed-notes.txt](play/Mixed-notes.txt) and click **Preview missions**.
+**One page, three playable cases.** A food-chain arrow once made a receipt on the same page disappear from the maths search. The [mixed notes](play/Mixed-notes.txt) let you reproduce the conflict and check its resolution in the Adventure build.
+
+1. [Open the offline game](README.md#play-offline) in a fresh tab. Choose **Create My Adventure**, select [Mixed-notes.txt](play/Mixed-notes.txt) and click **Preview missions**.
 2. Check the three residents. Fern has a food chain, Byte has a storage problem and Pip has a receipt. Select Pip and open **View source lines**. Page 1 should say “Paid $60 after a 25% discount.”
 3. Start Pip’s mission in **Adventure**. Press **F** to follow the objective. At the market, find the original price and explain how to recover it.
 4. In a new tab, paste the same notes with only the discount changed. Check the other two residents again.
@@ -49,8 +73,10 @@ node --test tests/mixed-notes.test.js
 
 The [three tests](tests/mixed-notes.test.js) compare current module entry points on the same synthetic page. Maths alone returned no cases, the field module returned two and the integrated importer returned three. The tests check citations, basket choices, arithmetic and the ambiguous receipt. A simulated model response selects the second chain for Fern. An unknown ID falls back to local choices.
 
-The original mixed-page check used HTML with SHA-256 `61570eb1d0e42469a0a6bf32af68e8251eccbfcc759f9df3bdb2295089ca9d38`. Its embedded JavaScript matched an in-memory rebuild. See [the latest checkpoint](HANDOFF.md) for the integrated archive build, separate local model checks and unverified browser behaviour. These checks do not measure student outcomes.
+The original mixed-page check used HTML with SHA-256 `61570eb1d0e42469a0a6bf32af68e8251eccbfcc759f9df3bdb2295089ca9d38`. Its embedded JavaScript matched an in-memory rebuild. See the [development history](HANDOFF.md) and [release verification](VERIFICATION.md) for the browser and model checks on later builds.
 
-## Earlier disclosure draft
+## Which AI runs during play?
 
-> We used Codex, DeepSeek Harness, and Gemini during development. DeepSeek Harness built evidence extractors and an independent review. Codex integrated and refined the extractors, built the playable missions, and tested the game. Gemini contributed frozen synthetic holdout notes, expected outcomes, a read-only QA review, and docs/submission drafts. At play time, optional on-device Apple AI (local Mac server only) can select passages, classify maths reasoning, draft fictional reports, or add radio call signs before unchanged signal events. Game code checks drafts against the notes and uses local answer keys. Offline play uses excerpts and authored practice scenes. No external cloud AI APIs or student outcome datasets were used; learning benefits remain unverified.
+The three coding agents worked on development and evaluation. Gemini also contributed expected outcomes, a read-only quality review and documentation drafts. None of these agents receives a player's notes.
+
+On a compatible Mac, optional on-device Apple AI can select passages, classify maths reasoning and draft new examples. Game code checks drafts against the notes and uses local answer keys. Offline play uses excerpts and authored practice scenes. The [web demo](ARCHITECTURE.md#where-the-game-runs) includes two recorded Apple AI examples that you can play in a browser.

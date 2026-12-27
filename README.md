@@ -1,15 +1,18 @@
 # QuestMind · Little Harbour
 
-**[Play online](https://questmind.wanhyeung5-c.workers.dev/)** · **[Watch the demo](https://www.youtube.com/watch?v=aDVdUxwJjnM)** · **[Project tour (PDF)](docs/QuestMind.pdf)** · **[AI architecture](ARCHITECTURE.md)** · **[Evaluation results](evaluation/adaptive/RESULTS.md)**
+**[Play online](https://questmind.wanhyeung5-c.workers.dev/)** · **[Watch the demo](https://www.youtube.com/watch?v=aDVdUxwJjnM)** · [Project tour (PDF)](docs/QuestMind.pdf) · [AI architecture](ARCHITECTURE.md) · [Three-agent workflow](AGENT_COLLABORATION.md) · [Evaluation results](evaluation/adaptive/RESULTS.md)
 
 **If the frogs disappeared, which animal would lose a meal?** In Little Harbour, students turn their own notes into a 3D adventure. They rebuild a food chain, predict what changes and check the original passage when they get stuck.
 
 ### Try QuestMind in 60 seconds
 
-- **Play a mission.** Open the [browser demo](https://questmind.wanhyeung5-c.workers.dev/) in a WebGL 2 browser and choose **Biology & ICT → Play My Adventure** to investigate the missing frogs.
-- **See what AI changes.** Choose **Create My Adventure → Compare with AI**. In **Budgeting**, try **Borrowing** for the bakery, then open the florist follow-up. In **Harbour Post**, try **Pro tools** and see who can cover the printing bill.
+Open the [browser demo](https://questmind.wanhyeung5-c.workers.dev/) in a WebGL 2 browser. Pick a question from the main menu.
 
-The browser processes your notes locally using rules. **Compare with AI** lets you interact with two recorded Apple AI examples from a Mac. To generate fresh scenarios from your own notes, [run Apple AI on a compatible Mac](#try-apple-ai).
+- **Who loses a meal?** Choose **Biology & ICT → Play My Adventure**. Follow Fern’s clues and rebuild the food chain.
+- **Is the baker saving or borrowing?** Choose **Business & Finance → Saving → Enter Adventure World**. Read the story and find the line that supports your decision.
+- **Can you pay the printer?** Choose **Business & Finance → Newspaper → Enter Adventure World**. At the festival, only one advertiser turns up. What could replace the second ad?
+
+The website uses local rules for your uploads. Both business examples use Apple AI responses recorded on a Mac. The [florist follow-up from the video](docs/screenshots/budget-current-practice.png) shows a separate Mac run. [Compare versions](ARCHITECTURE.md#where-the-game-runs) or [enable live Apple AI](#try-apple-ai).
 
 We designed the game for secondary students who lose their place while revising, including students with ADHD. A resident gives you one task at a time. Explore in **Adventure** or switch to **ABC Quiz** at the same checkpoint. After a mistake, you can practise that step and keep the stars you earned.
 

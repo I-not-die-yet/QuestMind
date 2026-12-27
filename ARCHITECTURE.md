@@ -2,6 +2,18 @@
 
 The browser owns the map, mission rules, source references and answers. The optional Mac service helps select evidence and write short reports. It does not supply executable code or new 3D assets.
 
+## Where the game runs
+
+| Version | What happens to your notes | What you can verify |
+| --- | --- | --- |
+| [Cloudflare demo](https://questmind.wanhyeung5-c.workers.dev/) | Rules run in your browser. No model receives your upload. | **Business & Finance** opens two fixed examples. **Saving** uses a recorded story. **Newspaper** uses a recorded event choice. Your decisions and scores are calculated as you play. |
+| [Offline download](README.md#play-offline) | The browser uses the same local approach, with the media embedded in the HTML. | Open **Biology & ICT** or import the [sample PDF](play/Field-notes.pdf) without a network connection. The hosted business shortcut belongs to the web edition. |
+| [Local Mac server](README.md#try-apple-ai) | When enabled and available, the on-device model can work with selected passages and the concepts a player confused. | Try [Budgeting.txt](play/Budgeting.txt). A mistake can trigger a fresh practice example. The game keeps the source exercise if a draft fails its checks. |
+
+The hosted edition builds on the [standalone game at a7ebdd1](https://github.com/I-not-die-yet/QuestMind/tree/a7ebdd1fdb7aae30654d53f5bf5271524b0f6d36). Its separate Cloudflare build adds the comparison menu, revises import guidance and serves music and the meadow clip on demand. This repository builds the standalone game. The Worker packaging and menu changes live outside this checkout.
+
+**Reproduce the decisions locally.** From the repository root, run `node evaluation/editions.mjs` to compare all 20 newspaper layouts. Run `node evaluation/adaptive/replay-budget.mjs` to check the [six recorded replies](evaluation/adaptive/budget-v3.json), including the florist follow-up shown in the film. That final question comes from the Mac run. The website offers the initial bakery story. Neither replay command calls a live model.
+
 ## Technical review path
 
 Start with the [strategy comparison and report review](evaluation/README.md). The [inference trace](AI_INFERENCE_TRACE.md) records raw selections. The [browser checks](VERIFICATION.md) cover the packaged HTML.
