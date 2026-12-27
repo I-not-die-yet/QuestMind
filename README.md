@@ -1,10 +1,19 @@
 # QuestMind · Little Harbour
 
+**[Play online](https://questmind.wanhyeung5-c.workers.dev/)** · **[Project tour (PDF)](docs/QuestMind.pdf)** · **[AI architecture](ARCHITECTURE.md)** · **[Evaluation results](evaluation/adaptive/RESULTS.md)**
+
 **If the frogs disappeared, which animal would lose a meal?** In Little Harbour, students turn their own notes into a 3D adventure. They rebuild a food chain, predict what changes and check the original passage when they get stuck.
+
+### Try QuestMind in 60 seconds
+
+- **Play a mission.** Open the [browser demo](https://questmind.wanhyeung5-c.workers.dev/) in a WebGL 2 browser and choose **Biology & ICT → Play My Adventure** to investigate the missing frogs.
+- **See what AI changes.** Choose **Create My Adventure → Compare with AI**. In **Budgeting**, try **Borrowing** for the bakery, then open the florist follow-up. In **Harbour Post**, try **Pro tools** and see who can cover the printing bill.
+
+The browser processes your notes locally using rules. **Compare with AI** lets you interact with two recorded Apple AI examples from a Mac. To generate fresh scenarios from your own notes, [run Apple AI on a compatible Mac](#try-apple-ai).
 
 We designed the game for secondary students who lose their place while revising, including students with ADHD. A resident gives you one task at a time. Explore in **Adventure** or switch to **ABC Quiz** at the same checkpoint. After a mistake, you can practise that step and keep the stars you earned.
 
-**[Four-page project tour (PDF)](docs/QuestMind.pdf)** · **[Play offline](#play-offline)** · **[What does AI change?](#what-does-ai-change)** · **[Check the evidence](evaluation/adaptive/RESULTS.md)** · **[Try Apple AI](#try-apple-ai)** · **[Architecture](ARCHITECTURE.md)**
+[Play offline](#play-offline) · [What does AI change?](#what-does-ai-change) · [Check the evidence](evaluation/adaptive/RESULTS.md)
 
 | Biology · predict what changes | ICT · try a different device |
 | --- | --- |
