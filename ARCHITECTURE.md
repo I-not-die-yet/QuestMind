@@ -4,7 +4,7 @@ The browser owns the map, mission rules, source references and answers. The opti
 
 ## Technical review path
 
-Start with [the browser results](VERIFICATION.md) if you do not have a compatible Mac. The following paths let you compare the evidence, model decision and game outcome independently.
+Start with the [live inference trace and offline replay](AI_INFERENCE_TRACE.md). The [browser checks](VERIFICATION.md) cover the shipped HTML. Use the table to follow each decision from its input to its effect in the game.
 
 | Question | Trace through the code | Check |
 | --- | --- | --- |
@@ -17,32 +17,62 @@ Start with [the browser results](VERIFICATION.md) if you do not have a compatibl
 
 ```mermaid
 flowchart TD
-  A["Paste text or open a file"] --> B["Read source pages in the browser"]
-  B --> C["Check field evidence and mask it in the maths search copy"]
-  C --> D["Check receipt arithmetic and ambiguity"]
-  B --> E["Find archive records and lecture groups"]
-  E --> F["Route each supported group when enabled"]
-  F --> G["Prepare local cards from checked records"]
-  G --> H["Optional Mac draft and consistency checks"]
-  G --> I["Keep local cards when drafts are absent or rejected"]
-  H --> I
-  H --> J["Keep accepted reports or a valid campaign plan"]
-  I --> K["Preview source, decision and practice rule"]
-  J --> K
-  C --> K
-  D --> K
-  K --> L["Adventure or ABC Quiz"]
-  L --> M["Record missed steps on this mission"]
-  M --> N["Offer practice after completion"]
-  N -->|Help or retry| M
-  N -->|Independent success| O["Clear this step and keep the stars"]
+    Source["Original pages and quotations"] --> Field["Field evidence"]
+    Field --> Mask["Mask field spans in a maths copy"]
+    Mask --> Maths["Receipt and price checks"]
+    Source --> Records["Records, definitions and conditions"]
+    Field --> Evidence["Check selected evidence against the page"]
+    Maths --> Evidence
+    Records --> Evidence
+    Mac["Optional local ranking and model selection"] -.-> Evidence
+    Evidence --> Direct["Fixed tasks: food chain, storage, prices or order"]
+    Evidence --> Eligible["Eligible lesson groups"]
+    Eligible --> Route["Select compatible activity or offer"]
+    Route --> Draft["Optional reports: filter and check meaning"]
+    Route --> Preview["Preview source and accepted decisions"]
+    Draft --> Preview
+    Direct --> Preview
+    Preview --> Game["Play an authored encounter or ABC Quiz"]
+    Game --> Retry["Practise missed steps without losing stars"]
 ```
 
-## Evidence and routing
+## Finding evidence in a mixed handout
 
-[The importer](adventure/import-cases.js) reads original pages for archive records. It masks field spans in a separate maths copy to keep food-chain arrows from interfering with receipt checks. Optional ranking and model selection can assist during extraction. The game validates selected records before play.
+[The importer](adventure/import-cases.js) keeps the original pages available for citation. A food-chain arrow used to disqualify a valid receipt on the same page. The importer now masks recognised field spans in a separate maths copy, preserving offsets and newlines. [The regression test](tests/mixed-notes.test.js) changes a discount without changing the biology or storage examples.
 
-With the game picker enabled, [buildStory](adventure/quest-engine.js) can add one non-overlapping condition and response group if fewer than three archive trips exist. It examines each group separately. For interchangeable definition pairs, the [router](adventure/gameplay-router.js) can accept a model choice of drawers, proof wheel or newspaper. Invalid choices use local matching. A supported [funding campaign](adventure/ai/business.js) takes priority over story writing. Otherwise at most one eligible group can receive drafted reports per import.
+**Hybrid retrieval.** Rules identify eligible passages. On a compatible Mac, [Swift](adventure/ai/rank.swift) can embed English queries and passages with Apple Natural Language. The dot product of normalised vectors measures cosine similarity. Each task uses this signal differently.
+
+| Task | How ranking affects selection | What stays fixed |
+| --- | --- | --- |
+| [Biology and ICT](adventure/ai/field.js) | With competing examples, the best semantic match can join the first three lexical candidates for a group. The model can select an offered ID. | A storage ID cannot select a food chain. Labels and quotations must occur on the cited page. |
+| [Maths](adventure/ai/index.js) | Within one mode, candidates tied for highest evidence quality can be reordered using similarity, lexical score and original position. | The planner checks the supplied ID, mode, misconception and story key. Local code verifies the maths. |
+| [Lecture groups](adventure/ai/knowledge.js) | An optional ranking step combines group size with semantic relevance. | Downstream checks still apply to individual clues and their sources. |
+
+Retrieval is scoped to the current import. No persistent vector database is required. A returned matrix shows that ranking ran. A change in which passage wins requires a separate comparison.
+
+## Choosing a playable task
+
+[The quest engine](adventure/quest-engine.js) treats each lesson group separately. With the picker enabled, it can add one non-overlapping condition and response group when fewer than three archive trips exist.
+
+- **Route a definition set.** For eligible interchangeable pairs, [the router](adventure/gameplay-router.js) accepts one choice per group. Codes 1, 2 and 3 map to drawers, proofing and the Gazette. Zero, missing or malformed selections fall back to local matching. [Tests](tests/gameplay-router.test.js) check that routing preserves the source pairs and solution.
+- **Plan a newspaper campaign.** [Business checks](adventure/ai/business.js) first require two or three distinct, supported payer relationships. Each has two authored events. The model chooses one per relationship, and the game checks that the plan covers the same set of payers. Invalid plans fall back to a local campaign. An explicit empty array keeps the original exercise. A valid campaign takes priority over report writing.
+- **Draft a report.** At most one eligible group receives a writing pass per import. The game filters drafts for issues such as duplicate clues, leaked answers or changed quantities. A second call asks the same model to match remaining drafts to reordered meanings without the original IDs. Only matches to the original rows replace local text. This consistency check can miss a shared misunderstanding. The source remains available.
+
+## Asset library
+
+A mission references a playable mode. [Trip definitions](adventure/places.js) map that mode to a route, scene, character interaction and completion message. The library is implemented across [character models](src/actors.js), [field encounters](adventure/field-play.js), [archive activities](adventure/archive.js) and [bundled media](adventure/assets/). The model can influence which activity runs. Game code supplies the character, geometry, controls and animation.
+
+| Example | Character and setting | Reused interaction |
+| --- | --- | --- |
+| Food chain | Fern in Mountain Forest | Rebuild the links and predict a consequence. The [scene player](adventure/food-chain.js) can show the bundled meadow film for the featured chain or illustrate other supported chains using their own labels. |
+| Memory and storage | Byte at the Academy and Warehouse | Assign the two devices and test what survives a simulated power loss. |
+| Geography definitions | Reed at the Academy | Restore missing labels to drawers. |
+| Material properties | Reed at the Castle press | Turn the heading wheel and stamp the proofs. |
+| Funding models | Reed at the same press | Fill three slots and check the printing bill and readership. |
+
+For example, the press supports proofreading, report editing and the business simulator. The same place can host a different decision without requiring a new 3D model for each upload.
+
+### Archive activity reference
 
 | Mode | Evidence | Player action |
 | --- | --- | --- |
@@ -63,7 +93,6 @@ The [Five Forces exercise](adventure/incidents.js) has separate authored situati
 - `/ready` checks whether the model executable exists. Actual generation can still fail.
 - `/rank` can score English candidates using installed [NaturalLanguage embeddings](adventure/ai/rank.swift). A failed or unavailable ranker leaves local matching available.
 - `/ask` passes bounded prompts to the system model over standard input. It runs one request at a time with a 14-second process timeout.
-- After route selection, the story writer filters drafts and asks the same model to match surviving reports to reordered meanings. Only matching items replace local reports. This catches some mistakes but cannot prove that a paraphrase preserves meaning.
 
 ### Reading service responses
 
