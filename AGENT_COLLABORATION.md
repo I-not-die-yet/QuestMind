@@ -1,15 +1,54 @@
 # QuestMind · How three coding agents worked together
 
-**The project lead passed written briefs and files between Codex, DeepSeek Harness and Gemini.** The agents helped build and test the game. The optional model that writes scenarios during play runs on a compatible Mac.
+**DeepSeek Harness built the backend rules for reading notes. Codex connected them to the frontend and 3D gameplay. Gemini tested the result with notes the builders had never seen.** That third perspective caught a mistake in a single word that could make a student's entire mission disappear.
+
+![DeepSeek Harness hands source-linked rules to Codex. Gemini tests unfamiliar notes and sends failures back for repair.](docs/agent-workflow.png)
+
+The project lead passed briefs, files and review reports between the agents and playtested the result. The backend here includes extraction logic that runs in the browser. The three coding agents worked during development. [On-device Apple AI](ARCHITECTURE.md#where-the-game-runs) has a separate role when a student plays on a compatible Mac.
+
+## Follow one note from a bug report to a playable mission
+
+> If soil moisture drops below dry level, open the drip valve.
+
+This line comes from [Gemini’s greenhouse test](play/Gemini-response-holdout.md#r1). A student should be able to read a dry-soil alert, choose the valve and check the original sentence. During testing, the game offered no mission at all.
+
+| Step | What one agent delivered | How the next step used it |
+| --- | --- | --- |
+| 1 · DeepSeek Harness · Backend | The [extractor and handoff](adventure/ai/RESPONSE_REPORT.md) pair a condition with its required action and preserve the exact quote and page. | The game can reuse the action as the answer and the quote as proof. Here the condition is dry soil and the action is opening the valve. |
+| 2 · Codex · Frontend and integration | The [quest engine](adventure/quest-engine.js#L428-L440) turns accepted pairs into a **Send signals** mission. The [interface](adventure/archive.js#L249-L276) shows the message, takes the player's choice and reveals the source. | A rejected pair could stop a two-rule note reaching the screen. The team needed a test that started with the original text. |
+| 3 · Gemini · Independent QA | Gemini wrote [inputs](play/Gemini-response-holdout.md) and [expected answers](GEMINI_RESPONSE_EXPECTATIONS.md) before testing. Its [review](GEMINI_REVIEW.md#L25-L36) traced the greenhouse failure to the word **below**. | The filter treated “drops below” like “check the line below”. The team could now fix the specific ambiguity while keeping the second phrase blocked. |
+| 4 · Integration and regression testing | The [revised rule](adventure/ai/response-evidence.js#L15-L19) recognises threshold phrases. The [integration tests](tests/quest-engine.test.js#L295-L333) reuse Gemini’s cases and check the actions and their sources. | The dry-soil alert now leads to **open the drip valve**. A direction to look elsewhere in the document still cannot become a playable answer. |
+
+**What changed across the 16 examples?** The [original review](GEMINI_REVIEW.md) recorded 1 of 6 valid sets recognised. After fixes for several phrases and verbs, the current extractor recognises all 6. The integrated game creates a signal mission for each one. All 10 unsupported sets still yield no mission. These cases are now regression tests. They show that the reported failures were fixed on the same inputs. They cannot predict performance on unseen student notes.
+
+### Try it without a model
+
+1. Open the [offline build](README.md#play-offline) and select **Create My Adventure**. Paste both rules below and keep **Pick games to fit my notes** checked.
+2. Choose **Preview missions** and open **View source lines**. In **Adventure**, choose **Meet Reed · Harbour** and follow the objective to New Island.
+3. When the soil dries out, choose **open the drip valve**. Check the page and quotation on the response screen. The other message calls for the roof vents.
+
+```text
+If soil moisture drops below dry level, open the drip valve.
+When glasshouse humidity rises past noon, raise the roof vents.
+```
+
+To check all 16 cases from the repository root, run the three focused tests with Node.js. The first checks the 10 unsupported sets, the second checks the 6 accepted sets and the third probes ambiguous directions.
+
+```sh
+node --test --test-name-pattern='Unsupported response holdouts|Independent rules keep|Signals reject directive' tests/quest-engine.test.js
+```
+
+## How the agents switched roles for a blind review
+
+For the next question, the team needed a reviewer who had not seen the answer key. Gemini supplied fresh inputs and DeepSeek Harness moved from building extraction rules to judging shuffled examples. Codex helped revise the game between rounds.
 
 ```mermaid
 flowchart TD
-    A["DeepSeek Harness<br/>Extract source lines and test the rules"] --> B["Codex<br/>Connect evidence to playable missions"]
-    B --> C["Freeze the build"]
+    B["Codex<br/>Revise the checks after round two"] --> C["Freeze the build"]
     C --> D["Run the same notes with and without repair"]
     E["Gemini<br/>Prepare unseen notes and simulated mistakes"] --> D
     D --> F["DeepSeek Harness<br/>Review shuffled cards without the answer key"]
-    F --> G["Codex<br/>Revise checks and test the next build"]
+    F --> G["Compare ratings with the hidden key"]
 ```
 
 ## What a blind review changed
@@ -24,7 +63,7 @@ For [round three](evaluation/adaptive/RESULTS.md#third-independent-evaluation), 
 node evaluation/adaptive/replay-budget.mjs
 ```
 
-## Try the handoff in the game
+## Another playable example with three subjects on one page
 
 **One page, three playable cases.** A food-chain arrow once made a receipt on the same page disappear from the maths search. The [mixed notes](play/Mixed-notes.txt) let you reproduce the conflict and check its resolution in the Adventure build.
 
@@ -59,7 +98,7 @@ The reports describe the versions delivered for integration. The field selector 
 
 ## Change one record
 
-Choose **Create My Adventure → Try a timeline**. In one tab leave the example unchanged. In a second fresh tab replace **1880** with **1920**. Choose **Create my cases** and inspect the evidence. The first correct record changes from the pier to the tram, and the pier becomes last. A mistake brings the corresponding record back after the first pass. The [integration tests](tests/archive.test.js) also exercise trusted and rejected choices on [three groups of records](play/Archive-records.txt).
+Choose **Create My Adventure → More samples → Timeline**. In one tab leave the example unchanged. In a second fresh tab replace **1880** with **1920**. Choose **Preview missions** and inspect the evidence. The first correct record changes from the pier to the tram, and the pier becomes last. A mistake brings the corresponding record back after the first pass. The [integration tests](tests/archive.test.js) also exercise trusted and rejected choices on [three groups of records](play/Archive-records.txt).
 
 ## Why the second food chain matters
 

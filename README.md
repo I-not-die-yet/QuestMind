@@ -4,6 +4,8 @@
 
 **If the frogs disappeared, which animal would lose a meal?** In Little Harbour, students turn their own notes into a 3D adventure. They rebuild a food chain, predict what changes and check the original passage when they get stuck.
 
+**How we built it.** DeepSeek Harness built backend rules for reading notes. Codex built the frontend and connected those rules to 3D missions. Gemini tested unfamiliar notes and found a word that could make a whole mission disappear. [Follow the greenhouse case from bug report to working game](AGENT_COLLABORATION.md) or [view the collaboration map](docs/agent-workflow.png).
+
 ### Try QuestMind in 60 seconds
 
 Open the [browser demo](https://questmind.wanhyeung5-c.workers.dev/) in a WebGL 2 browser. Pick a question from the main menu.
