@@ -2,6 +2,19 @@
 
 The browser owns the map, mission rules, source references and answers. The optional Mac service helps select evidence and write short reports. It does not supply executable code or new 3D assets.
 
+## Technical review path
+
+Start with [the browser results](VERIFICATION.md) if you do not have a compatible Mac. The following paths let you compare the evidence, model decision and game outcome independently.
+
+| Question | Trace through the code | Check |
+| --- | --- | --- |
+| Who chose the geography game? | [Harbour studio](play/Harbour-studio.md) supplies terms and meanings. [Routing](adventure/gameplay-router.js) accepts a supported choice. [Preview](adventure/desk.js) shows its origin. The same activity can be selected locally. | [Routing tests](tests/gameplay-router.test.js) and [trace tests](tests/mission-trace.test.js) |
+| Who decides how much an ad earns? | [Funding evidence and event IDs](adventure/ai/business.js) determine the available scenario. [Simulation](adventure/startup.js) applies demand, revenue and readership rules. [Feedback](adventure/post.js) explains the shortfall. | [Newspaper tests](tests/startup.test.js) and the two first editions in the [README](README.md) |
+| What if the model returns a bad reference? | The [maths planner](adventure/ai/index.js) resolves one-based evidence IDs against the supplied candidates. An ID of zero cannot select a candidate. The game keeps a local choice. | [Live selection example](VERIFICATION.md#additional-live-selection-check) and [AI case tests](tests/ai-cases.test.js) |
+| What happens after an incorrect answer? | [Field play](adventure/field-play.js) handles the warehouse test. [Adaptive practice](adventure/adaptive.js) records missed steps and [practice](adventure/practice.js) offers a follow-up. | [Practice tests](tests/adaptive.test.js) and the [two-page PDF](play/Field-notes.pdf) |
+
+## Data flow
+
 ```mermaid
 flowchart TD
   A["Paste text or open a file"] --> B["Read source pages in the browser"]
@@ -45,15 +58,21 @@ The [Five Forces exercise](adventure/incidents.js) has separate authored situati
 
 ## Optional Mac service
 
-[server.mjs](server.mjs) serves the same HTML at both `/` and `/adventure` on `127.0.0.1:4178`. The server restricts file access to named assets. POST routes expect the local origin and JSON. The browser uses [embedded PDF.js](adventure/pdf.js) offline and same-origin PDF.js modules on the server.
+[server.mjs](server.mjs) serves the same HTML at both `/` and `/adventure` on `127.0.0.1:4178` by default. The [review instructions](README.md) use `node server.mjs --play` on `127.0.0.1:4179` to keep that session separate. The server restricts file access to named assets. POST routes expect the local origin and JSON. The browser uses [embedded PDF.js](adventure/pdf.js) offline and same-origin PDF.js modules on the server.
 
 - `/ready` checks whether the model executable exists. Actual generation can still fail.
 - `/rank` can score English candidates using installed [NaturalLanguage embeddings](adventure/ai/rank.swift). A failed or unavailable ranker leaves local matching available.
 - `/ask` passes bounded prompts to the system model over standard input. It runs one request at a time with a 14-second process timeout.
 - After route selection, the story writer filters drafts and asks the same model to match surviving reports to reordered meanings. Only matching items replace local reports. This catches some mistakes but cannot prove that a paraphrase preserves meaning.
 
+### Reading service responses
+
+A successful HTTP status alone cannot establish AI use. The [rank adapter](adventure/ai/rank.mjs) accepts up to four English queries and 32 candidate passages, with a 320-character limit per input. It checks the returned matrix dimensions and finite scores. If ranking fails, the server can return JSON `null` with status 200. Ranking operates on the current batch without a persistent vector database.
+
+The model endpoint receives a task and prompt. It returns text for the calling module to parse. The module decides whether to use that response. In **How it works**, check the accepted decision and cited passage together. In offline mode both service calls are unnecessary.
+
 ## Preview and practice
 
 The [preview](adventure/desk.js) reads the accepted mission. It links the opening offer to the correct funding record by ID or pairs an accepted practice report with the source row it came from. The disclosure explains the result without an extra inference call. [Practice](adventure/adaptive.js) tracks individual missed steps on completed missions. Practice is optional and does not change the star count. Imported progress lives in browser session storage, starter progress in local storage.
 
-See the [play guide](README.md), [preview tests](tests/mission-trace.test.js), [practice tests](tests/adaptive.test.js), [story tests](tests/quest-engine.test.js) and [navigation checks](greybox/layout.test.js).
+See the [play guide](PLAYGUIDE.md), [preview tests](tests/mission-trace.test.js), [practice tests](tests/adaptive.test.js), [story tests](tests/quest-engine.test.js) and [navigation checks](greybox/layout.test.js).

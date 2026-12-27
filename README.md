@@ -8,6 +8,8 @@ We designed Little Harbour for secondary students who struggle to get started or
 | --- | --- |
 | ![Fern asks who loses a food source when frogs disappear](docs/screenshots/field-predict.jpg) | ![Byte explains why the delivery list vanished after a power cut](docs/screenshots/field-retry.jpg) |
 
+**Technical review** · [Follow a decision from the notes to the score](ARCHITECTURE.md) or [inspect the live and offline results](VERIFICATION.md).
+
 ## Play in a browser
 
 Download and extract the repository or clone it. Open **`QuestMind-Adventure.html`** from the extracted folder in a desktop browser with WebGL 2. We tested Chrome. The offline game needs no install, account, API key or internet connection. GitHub's file viewer does not run the game.
