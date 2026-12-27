@@ -1,6 +1,6 @@
 # QuestMind · Little Harbour
 
-**[Play online](https://questmind.wanhyeung5-c.workers.dev/)** · **[Project tour (PDF)](docs/QuestMind.pdf)** · **[AI architecture](ARCHITECTURE.md)** · **[Evaluation results](evaluation/adaptive/RESULTS.md)**
+**[Play online](https://questmind.wanhyeung5-c.workers.dev/)** · **[Watch the demo](https://www.youtube.com/watch?v=aDVdUxwJjnM)** · **[Project tour (PDF)](docs/QuestMind.pdf)** · **[AI architecture](ARCHITECTURE.md)** · **[Evaluation results](evaluation/adaptive/RESULTS.md)**
 
 **If the frogs disappeared, which animal would lose a meal?** In Little Harbour, students turn their own notes into a 3D adventure. They rebuild a food chain, predict what changes and check the original passage when they get stuck.
 
