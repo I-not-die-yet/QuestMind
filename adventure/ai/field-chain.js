@@ -26,13 +26,15 @@ const consumers = {
 }
 const producers = new Set(['clover','lettuce','grass','plant','leaf','grain','wheat','algae','phyto'])
 const aliases = new Map(Object.entries(names).flatMap(([key,list])=>list.split('|').map(s=>[s,key])))
+// Use the same vocabulary for the artwork as for matching a passage.
+export const speciesKey=label=>aliases.get(label.toLowerCase().replace(/\s+/g,' '))
 const heading = /^(?:(?:an? |the |example )?food[ -]chain(?: example| is)?\b|食物鏈(?:例子|示例|是|為)?)\s*[:：]?\s*/i
 const arrow = /→|->/
 const feeding = /\b(?:eats?|eaten|feeds? on|preys? on|consumes?|consumed)\b|捕食|吃|為食/
 
 function organism(raw) {
   const label=raw.trim().replace(/^(?:a|an|the)\s+/i,'')
-  const key=aliases.get(label.toLowerCase().replace(/\s+/g,' '))
+  const key=speciesKey(label)
   return key && label.length<=32 ? {key,label} : null
 }
 

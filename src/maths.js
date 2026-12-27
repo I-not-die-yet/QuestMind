@@ -33,15 +33,15 @@ export function transfer(m,turn=0){
 }
 export function problem(m){
   const {base,rise,cut,id}=m
-  if(id==='cafe')return 'A lunch set costs '+money(base)+'. The price goes up '+rise+'%, then a customer gets '+cut+'% off. What do they pay?'
-  if(id==='market')return 'A fruit basket is marked '+money(base)+'. Today’s coupon takes '+cut+'% off. How much does the customer pay?'
+  if(id==='cafe')return 'Yesterday, lunch cost '+money(base)+'. Today, Milo raised the price by '+rise+'%. A customer has a coupon for '+cut+'% off the new price. How much do they pay?'
+  if(id==='market')return 'Pip sells a fruit basket for '+money(base)+'. A shopper uses a '+cut+'% discount coupon. How much do they pay?'
   return 'A saver deposits '+money(base)+' at '+rise+'% compound interest per year. How much will they have after two years?'
 }
 export function guidance(m){
   const {id,base,rise,cut}=m
   if(id==='bank')return 'Year one earns '+money(base*rise/100)+'. Add it to the deposit before calculating the next year’s interest.'
   if(id==='market')return 'The tag is '+money(base)+'. Take '+cut+'% of that amount, then subtract the saving once.'
-  return 'The menu now says '+money(calculate(m).now)+'. Take '+cut+'% of this price, then subtract the coupon.'
+  return 'Today’s menu lists lunch at '+money(calculate(m).now)+'. Find '+cut+'% of that price and subtract the saving.'
 }
 export function readCents(text){
   const clean=text.trim().replace(/^(?:hk)?\$\s*/i,'')

@@ -262,6 +262,8 @@ async function boot(){
     if(g!==tracked){
       tracked=g;anchor=null;distance=$('#distance')
     }
+    // A closed ABC quiz leaves a resume button with no walking distance.
+    if(!distance){target.hidden=true;return}
     if(!automatic&&(!anchor||hypot(p.x-anchor[0],p.z-anchor[1])>.65)){
       anchor=xy();trail=route(anchor,[g.x,g.z])
     }
@@ -414,7 +416,7 @@ async function boot(){
     positionCamera(dt,showcase)
     if(flash&&clock>=flash){flash=0;routeBox.className=''}
     updatePins()
-    game.frame(project,over,game.calm?0:clock,camera)
+    game.frame(project,over,game.calm?0:clock,camera,d)
     guidance()
     if(!over&&ms>nextMini){preview(p.x,p.z,bunny.rotation.y,yaw,path,seen,game.guide);nextMini=ms+70}
     town(p,camera,game.calm?0:clock,over,game.scenery,showcase)

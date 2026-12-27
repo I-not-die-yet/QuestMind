@@ -8,26 +8,34 @@ flowchart TD
   B --> C["Check field evidence and mask it in the maths search copy"]
   C --> D["Check receipt arithmetic and ambiguity"]
   B --> E["Find archive records and lecture groups"]
-  E --> F["Select at most one story route if enabled"]
+  E --> F["Route each supported group when enabled"]
   F --> G["Prepare local cards from checked records"]
   G --> H["Optional Mac draft and consistency checks"]
   G --> I["Keep local cards when drafts are absent or rejected"]
   H --> I
-  H --> J["Use accepted reports with the original answers"]
-  I --> K["Preview evidence and play"]
+  H --> J["Keep accepted reports or a valid campaign plan"]
+  I --> K["Preview source, decision and practice rule"]
   J --> K
   C --> K
   D --> K
+  K --> L["Adventure or ABC Quiz"]
+  L --> M["Record missed steps on this mission"]
+  M --> N["Offer practice after completion"]
+  N -->|Help or retry| M
+  N -->|Independent success| O["Clear this step and keep the stars"]
 ```
 
 ## Evidence and routing
 
 [The importer](adventure/import-cases.js) reads original pages for archive records. It masks field spans in a separate maths copy to keep food-chain arrows from interfering with receipt checks. Optional ranking and model selection can assist during extraction. The game validates selected records before play.
 
-With story mode enabled, [buildStory](adventure/quest-engine.js) can add one non-overlapping condition and response group if fewer than three archive trips exist. Eligible groups have two to four checked records with distinct labels and clues. The router takes the first eligible specific activity in list order, falling back to a newspaper activity. Other trips stay available.
+With the game picker enabled, [buildStory](adventure/quest-engine.js) can add one non-overlapping condition and response group if fewer than three archive trips exist. It examines each group separately. For interchangeable definition pairs, the [router](adventure/gameplay-router.js) can accept a model choice of drawers, proof wheel or newspaper. Invalid choices use local matching. A supported [funding campaign](adventure/ai/business.js) takes priority over story writing. Otherwise at most one eligible group can receive drafted reports per import.
 
 | Mode | Evidence | Player action |
 | --- | --- | --- |
+| startup | Two or three distinct funding relationships | Keep a newspaper free. The model can select from six authored events. Game code simulates all money and readership. |
+| order | Numbered steps or dated events | Swap records on a shelf and check the sequence. |
+| match / audit | Terms and definitions | Label drawers or stamp proofs. |
 | signal | Condition and response | Send the action stated in the notes. Generated radio text must keep the event intact. |
 | kit | Instrument and measurement | Pick a tool for a survey request. |
 | incident | Buyer and supplier leverage | Identify the party and choose a practice strategy. |
@@ -44,6 +52,8 @@ The [Five Forces exercise](adventure/incidents.js) has separate authored situati
 - `/ask` passes bounded prompts to the system model over standard input. It runs one request at a time with a 14-second process timeout.
 - After route selection, the story writer filters drafts and asks the same model to match surviving reports to reordered meanings. Only matching items replace local reports. This catches some mistakes but cannot prove that a paraphrase preserves meaning.
 
-## Reproduce the checks
+## Preview and practice
 
-Use the [play guide](README.md) and [mixed-page experiment](AGENT_COLLABORATION.md). See [story integration tests](tests/quest-engine.test.js), [response tests](tests/ai-response-evidence.test.js) and [navigation tests](greybox/layout.test.js). Historical agent reports describe snapshots before integration. The [game checkpoint](HANDOFF.md) identifies the integrated build.
+The [preview](adventure/desk.js) reads the accepted mission. It links the opening offer to the correct funding record by ID or pairs an accepted practice report with the source row it came from. The disclosure explains the result without an extra inference call. [Practice](adventure/adaptive.js) tracks individual missed steps on completed missions. Practice is optional and does not change the star count. Imported progress lives in browser session storage, starter progress in local storage.
+
+See the [play guide](README.md), [preview tests](tests/mission-trace.test.js), [practice tests](tests/adaptive.test.js), [story tests](tests/quest-engine.test.js) and [navigation checks](greybox/layout.test.js).

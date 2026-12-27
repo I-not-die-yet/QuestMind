@@ -55,12 +55,12 @@ export function coaching(m,choice){
   const {id,base,rise,cut}=m
   const {now,correct}=calculate(m)
   if(choice==='unclear')return {
-    cafe:'Which price is on the menu just before the coupon is used?',
+    cafe:'Does the coupon apply to yesterday’s price or today’s price?',
     market:'What does the tag say before the customer uses the coupon?',
     bank:'What happened to the first interest payment?'
   }[id]
   if(choice!==correct)return {
-    cafe:'The old price was '+money(base)+'. The coupon applies after the '+rise+'% rise. Which price is that?',
+    cafe:'Lunch used to cost '+money(base)+'. How much did it cost after the '+rise+'% rise, before the coupon?',
     market:'That price already includes a discount. Start with the '+money(base)+' tag and apply the coupon once.',
     bank:'The saver kept the first year’s interest. Add it to the '+money(base)+' deposit before starting year two.'
   }[id]

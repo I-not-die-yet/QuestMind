@@ -167,6 +167,21 @@ test('singletons and later amendments veto stale claims across pages and formats
   assert.deepEqual(responseGroups([port,library.join('\n'),'Correction: If a loan expires, call the librarian.']),[weather])
 })
 
+test('State changes match across forms without merging different subjects or states',()=>{
+  const lamp='When the blue lamp dims, replace the battery.'
+  const input=rain+' '+lamp
+  empty(input,'Condition | Action\nthe blue lamp grows dim | close the doors')
+  empty(input,'If the blue lamp gets dim, do not replace the battery.')
+  empty(input,'If the blue lamp grows dim, do not open the doors.')
+  empty(input.replace('lamp dims','lamps dim'),'When the blue lamps grow dimmer, close the doors.')
+  empty(input.replace('dims','brightens'),'If the blue lamp gets brighter, open the doors.')
+  for(const other of ['the blue lamp brightens','the red lamp grows dim']){
+    const extra=`If ${other}, open the doors.`
+    const [group]=responseGroups([input+' '+extra])
+    assert.deepEqual(group.items.map(r=>r.quote),[rain,lamp,extra])
+  }
+})
+
 test('caps apply after conflict checks and larger complete blocks rank first',()=>{
   const rules=(prefix,n)=>Array.from({length:n},(_,i)=>`If gate ${prefix}${i} opens, light lamp ${prefix}${i}.`).join('\n')
   const pages=[2,3,2,2,4,5].map((size,i)=>rules(String.fromCharCode(65+i),size))

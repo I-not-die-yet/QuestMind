@@ -1,4 +1,4 @@
-import {choices} from './knowledge-source.js'
+import {choices,studyPair} from './knowledge-source.js'
 
 // Keep source offsets through segmentation. Normalisation is for comparison
 // only: neither the text of an item nor its citation comes from a model.
@@ -148,7 +148,7 @@ function relation(quote,steps) {
   if (kind==='year'||kind==='step') {
     if (!/\p{L}/u.test(label)||/[:：—–]|\bstep\s*\d|步驟\s*\d/i.test(label)) return
   } else {
-    if (label.length>48) return
+    if (label.length>48||!studyPair(label,fact.cue??target)) return
     const words=kind==='definition'?names(label):[label]
     if (words.some(word=>!term.test(word)||descriptor.test(word)||heading.test(word)||key(word).length<2||
       key(target).includes(key(word))||/\b(?:and|is|are|means|refers)\b|以及|和|與|稱為|叫做|是/i.test(word))) return

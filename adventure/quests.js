@@ -1,3 +1,12 @@
+import {runPost} from './post.js'
+import {soundtrack,volume} from './music.js'
+import {remember,suggest,resolvePractice,focusName} from './adaptive.js'
+import {focusPractice} from './practice.js'
+import {practicePost} from './startup.js'
+import {stall} from './stall.js'
+import {quickRound} from './quick.js'
+import {machine} from './machine.js'
+import {counter} from './counter.js'
 import {chapter,festivalReady,briefing,discovery,practiceResult,nextPractice,festivalBudget} from './chapter.js'
 import * as T from 'three'
 import {shot,length as filmLength} from './story.js'
@@ -6,7 +15,8 @@ import {icon,logo} from '../src/icons.js'
 import {buildMissions,understand} from '../src/learning.js'
 import {stories,fieldSource,fieldRule,fieldResult,isExcursion} from './field.js'
 import {archiveEncounter,archiveEvidence,timelineSample,glossarySample,passageSample} from './archive.js'
-import {weatherNotes,tradeNotes,pressNotes,signalNotes} from './quest-engine.js'
+import {businessNotes} from './ai/business.js'
+import {weatherNotes,tradeNotes,pressNotes,signalNotes,harbourNotes} from './quest-engine.js'
 import {prepareAdventure} from './import-cases.js'
 import {startRounds,fileRound,progress} from './rounds.js'
 import {fieldEncounter} from './field-play.js'
@@ -14,17 +24,18 @@ import {altitude} from '../greybox/layout.js'
 import {starter,calculate,money,cents,problem,guidance,checkTotal,readCents} from '../src/maths.js'
 import {embeddedPDF,samplePDF} from './pdf.js'
 import {caseName,assignment,decision,plan,remaining} from './casebook.js'
-import {deskForm,caseFiles,routeButtons} from './desk.js'
+import {deskForm,caseFiles,routeButtons,importNotice,importCoverage} from './desk.js'
 import {parseFile} from '../src/notes.js'
 import {routes as trails,signs,stock,archiveTrip,trailFor} from './places.js'
 import {scraps,complete,missing,closest} from './scraps.js'
 import {flyingTicket} from './model.js'
-import {destination,handoff} from './guide.js'
+import {destination} from './guide.js'
 import {recap,facts,coaching,workedStep,restored} from './study.js'
 
 const $=s=>document.querySelector(s)
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const key='qm-adventure-1',hosted=location.origin==='http://127.0.0.1:4178'
+const preview=location.hash==='#market'?'market':location.hash==='#bank'?'bank':location.hash==='#cafe'?'cafe':null
+const key=preview==='market'?'qm-market-preview':preview==='bank'?'qm-bank-preview':preview?'qm-counter-preview':'qm-adventure-1',hosted=['http://127.0.0.1:4178','http://127.0.0.1:4179'].includes(location.origin)
 function read(store,name=key){try{return JSON.parse(window[store].getItem(name))}catch{return null}}
 function write(store,name,data){
   try{if(data)window[store].setItem(name,JSON.stringify(data));else window[store].removeItem(name);return true}catch{return false}
@@ -46,20 +57,24 @@ function board(scene,x,y,z,w,h,color='#fff5cf'){
 }
 function clue(m,i){
   const {id,base,rise,cut}=m
-  if(id==='cafe')return i===1?`Lunch used to cost <b>${money(base)}</b>. The wind blew my receipt down the lane to the Village! Walk into the three winged pieces or tap them to put it back together.`:`The coupon says “${cut}% off today’s price”. I used yesterday’s price by mistake. Which amount should I use?`
-  if(m.mode==='reverse')return `You traced the ${money(m.paid)} receipt to the <b>${money(base)}</b> basket! Take it to the till to show me how you worked backwards.`
-  if(id==='market')return `The crate is tagged ${money(base)}. Pip’s coupon takes ${cut}% off once. The basket needs a new sale tag.`
+  if(id==='cafe')return i===1?`Lunch used to cost <b>${money(base)}</b>. The wind blew my receipt down the lane to the Village! Walk into the three winged pieces or tap them to put it back together.`:`I used yesterday’s price by mistake. Which price should I use for today’s ${cut}% discount?`
+  if(m.mode==='reverse')return `That basket matches the ${money(m.paid)} receipt! Bring it to the stall and make a replacement tag.`
+  if(id==='market')return `You found the ${money(base)} basket. Pip is offering ${cut}% off. Can you make a new price tag?`
   return `The ledger opens with ${money(base)}. At ${rise}% a year, the first interest payment stays in the account. What will be there after year two?`
 }
 export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   const dialog=$('dialog'),quest=$('#quest'),target=$('#target'),reminder=$('#recap')
   const defaults=await buildMissions(starter)
   const prefs=read('localStorage',key+'-prefs')||{calm:matchMedia('(prefers-reduced-motion: reduce)').matches,ai:true}
-  const previous=read('sessionStorage')||read('localStorage')
+  let music=read('localStorage','qm-music')?.enabled!==false
+  const audio=soundtrack(dialog,music,prefs)
+  const {play:cue}=audio
+  const machineCue=kind=>{if(prefs.tillSound!==false)cue(kind)}
+  const previous=preview?null:read('sessionStorage')||read('localStorage')
   let game=previous||fresh(defaults),revision=0,available=false,saved=true
   let menu=true,started=!!previous,guide,film,scenery
   restorePosition(game.position)
-  if(hosted)fetch('/ready').then(r=>r.text()).then(t=>{available=t==='fm'}).catch(()=>{})
+  const modelReady=hosted&&fetch('/ready',{signal:AbortSignal.timeout(1500)}).then(r=>r.text()).then(t=>{available=t==='fm'}).catch(()=>{})
   const ask=task=>hosted&&available&&prefs.ai?async prompt=>{
     const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,task}),signal:AbortSignal.timeout(15000)})
     if(!r.ok)throw Error('Local AI unavailable')
@@ -75,11 +90,11 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   const score=()=>{const {solved,total}=progress(game);return solved+'/'+total}
   const next=()=>mission(game.focus)||game.missions.find(m=>!game.done.includes(m.id))
   const fullChapter=()=>['cafe','market','bank'].every(id=>mission(id))&&!isExcursion(game.missions[0])
-  const ready=()=>festivalReady(game.done)
+  const ready=()=>festivalReady(game.done)&&progress(game).solved===progress(game).total
   // A pre-update catalogue or manuscript save may still point to island step 2.
   const step=id=>id==='archive'?Math.min(game.steps.archive||0,archiveTrip(mission(id)?.mode).trail.length-1):game.steps[id]||0
   const hunt=id=>id==='cafe'&&step(id)===2&&game.steps.receipt!==undefined&&game.steps.receipt<complete
-  const replay=id=>id==='cafe'&&game.done.includes(id)&&game.steps.receipt!==undefined
+  const replay=id=>game.done.includes(id)&&(id==='cafe'&&game.steps.receipt!==undefined||id==='bank'&&!!game.steps.machine||id==='market'&&!!game.steps.stall)
   function objective(m){
     if(hunt(m.id))return {name:'Find the receipt pieces'}
     const item=trailFor(m)[step(m.id)]
@@ -93,8 +108,9 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     const m=next()
     if(!hunt(m?.id)||game.steps.receipt&s.bit)return
     game.steps.receipt|=s.bit
+    cue('clue')
     save();refresh()
-    if(game.steps.receipt===complete)receipt(m,clue(m,2))
+    if(game.steps.receipt===complete)walk(m,true)
     else ticket.querySelector('[data-bit="'+s.bit+'"]').classList.add('found')
   }
   function seek(s){
@@ -103,6 +119,7 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   function startHunt(m){
     close()
     game.focus=m.id;game.steps.cafe=2;game.steps.receipt=0
+    delete game.steps.counter
     save();refresh()
     seek(closest(0,xy()))
   }
@@ -165,6 +182,11 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     }
     const {task,place,step:i,steps}=guide
     const name=escape(caseName(m))
+    if(prefs.quick&&!replay(m.id)){
+      quest.innerHTML=face(m.id)+'<span class="mission"><small>'+name+'</small><b>Continue quick quiz</b></span>'+icon('right')
+      quest.setAttribute('aria-label','Continue quick quiz (F)')
+      return
+    }
     const action=shopping?'Hint':guide.hunt?'Guide':'Follow'
     quest.innerHTML=face(m.id)+`<span class="mission"><small>${name} · ${i}/${steps}</small><b>${task}</b>
       <span class="where">${icon('pin')}${place}<span id="distance" aria-hidden="true"></span></span></span>
@@ -188,7 +210,7 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
       }
     }
     const m=next()
-    const collecting=hunt(m?.id)
+    const collecting=!prefs.quick&&hunt(m?.id)
     ticket.hidden=!collecting
     document.body.classList.toggle('collecting',collecting)
     ticket.innerHTML=collecting?scraps.map(s=>{
@@ -199,7 +221,10 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     $('#journal').title='Detective Notebook (N)'
     const {solved,total}=progress(game)
     $('#journal').setAttribute('aria-label','Detective Notebook. '+solved+' of '+total+' cases solved')
-    $('#journal').innerHTML=icon('book')+solved+' / '+total
+    $('#journal').innerHTML=icon('star')+solved+' / '+total
+    $('#swap').hidden=!m||replay(m.id)
+    $('#swap').textContent=prefs.quick?'Play':'ABC'
+    $('#swap').title=prefs.quick?'Resume adventure':'Switch to quick quiz'
     updateCard()
     for(const [id,sign] of Object.entries(signsById)){
       const order=mission(id)
@@ -214,6 +239,7 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   function show(title,body,actions={},id=null,happy=false){
     pause();dismiss();revision++
     film=null;dialog.className=''
+    delete dialog.dataset.abc
     delete dialog.dataset.scene
     delete dialog.dataset.speaker
     delete dialog.dataset.reply
@@ -234,9 +260,69 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     const caution=m.practiceNumbers?'<small>Practice figures. The topic comes from your notes.</small>':''
     return caution+`<details><summary>My notes · Page ${m.page} · ${engine(m)}</summary><blockquote>${escape(m.quote)}</blockquote></details>`+game.warnings.filter(w=>w.includes(' '+m.id+' ')).map(w=>`<small>${escape(w)}</small>`).join('')
   }
+  function starStrip({solved,total}=progress(game),earned=false){
+    const stars=Array.from({length:total},(_,i)=>'<i class="'+(i<solved?'lit':'empty')+(earned&&i===solved-1?' pop':'')+'">'+icon('star')+'</i>').join('')
+    return `<div class="star-strip${total&&solved===total?' full':''}" role="status"><span aria-hidden="true">${stars}</span><b>${solved} / ${total} ${total===1?'star':'stars'}</b></div>`
+  }
+  function setMode(quick){
+    prefs.quick=quick
+    write('localStorage',key+'-prefs',prefs)
+  }
+  function picker(container,update,current=!!prefs.quick){
+    container.innerHTML=`<div class="pick-mode" role="group" aria-label="Choose how to play">
+      <button type="button" data-mode="game">${icon('pin')} Adventure</button>
+      <button type="button" data-mode="quiz">ABC Quiz</button></div>`
+    const choices=container.querySelectorAll('[data-mode]')
+    const draw=()=>choices.forEach((el,i)=>el.setAttribute('aria-pressed',Boolean(i)===current))
+    choices.forEach((el,i)=>el.onclick=()=>{current=!!i;draw();update(current)})
+    draw()
+  }
+  function flip(m){
+    setMode(!prefs.quick)
+    walk(m,true)
+  }
+  function switchControl(m){
+    if(game.done.includes(m.id)||dialog.querySelector('.swap-mode'))return
+    const button=document.createElement('button')
+    button.className='swap-mode'
+    button.type='button'
+    button.textContent=prefs.quick?'Play':'ABC'
+    button.title=prefs.quick?'Resume the adventure':'Switch to quick quiz'
+    button.setAttribute('aria-label',button.title)
+    button.onclick=()=>flip(m)
+    dialog.querySelector('.heading>div').after(button)
+    if(prefs.quick)letters()
+  }
+  dialog.addEventListener('keydown',e=>{
+    if(!dialog.dataset.abc||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||
+      e.target.closest('input,textarea,details')||!/^[a-z]$/i.test(e.key))return
+    const choice=dialog.querySelectorAll('.token')[e.key.toUpperCase().charCodeAt(0)-65]
+    if(choice&&!choice.closest('[hidden],details:not([open])')){e.preventDefault();choice.click()}
+  })
+  function letters(){
+    dialog.dataset.abc='true'
+    dialog.querySelectorAll('.token').forEach((el,i)=>{
+      const badge=document.createElement('b')
+      badge.className='letter'
+      badge.textContent=String.fromCharCode(65+i)
+      el.setAttribute('aria-keyshortcuts',badge.textContent)
+      el.prepend(badge)
+    })
+  }
+  function quizReview(m){
+    if(m.id==='archive')return playField(m,trailFor(m).length-1,true,true)
+    quickRound(m,{show,btn,dialog,escape,source,cue,review:()=>{},
+      finish:()=>isExcursion(m)?fieldReward(m):reward(m,{repeated:true})})
+    letters()
+  }
+  function quick(m){
+    if(isExcursion(m))playField(m,trailFor(m).length-1,false,true)
+    else challenge(m,false,false,true)
+  }
   function walk(m,lead=false){
     if(dialog.open)close()
     game.focus=m.id;save();refresh()
+    if(prefs.quick&&!replay(m.id)){leaveMarket();exitMap();quick(m);return}
     if(searching()){
       const start=trails.market[0]
       go(start.x,start.z,{...start,arrive:()=>browse(m)})
@@ -260,9 +346,11 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   function inspectBasket(m,offer){
     if(dialog.open)close()
     go(offer.x,offer.z,{name:offer.name,arrive:()=>{
-      if(offer.match){encounter(m);return}
+      if(offer.match){cue('clue');encounter(m);return}
+      cue('retry')
       if(m.mode==='reverse'){
         m.review='The paid amount is '+remaining(m)+'% of the original price.'
+        remember(game,m,'reverse')
         save()
         show('Check the till slip',`<p>After ${m.cut}% off, the ${money(offer.price)} basket costs ${money(offer.price*(1-m.cut/100))}. The receipt says ${money(m.paid)}.</p>${btn('retry','Try another stall')}${btn('guide','Show me the basket','secondary')}`,{retry:()=>walk(m),guide:()=>inspectBasket(m,offers.find(item=>item.match))},'market')
         return
@@ -275,11 +363,11 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   function act(){
     const m=next()
     if(!m){if(ready())festival();else journal(true);return}
-    if(!searching()){walk(m);return}
+    if(prefs.quick||!searching()){walk(m);return}
     if(!shopping){walk(m);return}
     const match=offers.find(item=>item.match)
     if(m.mode==='reverse'){
-      show('Pip’s till slip',`<p>Paid <b>${money(m.paid)}</b> after <b>${m.cut}% off</b>. Which tag leaves that total?</p><details><summary>Show a hint</summary>Divide the receipt amount by ${remaining(m)}% to work backwards.</details>${btn('close','Keep looking')}${btn('guide','Show me the basket','secondary')}`,{guide:()=>inspectBasket(m,match)},'market')
+      show('Pip’s till slip',`<p>A shopper paid <b>${money(m.paid)}</b> after a <b>${m.cut}% discount</b>. Which basket did they buy?</p><details><summary>Show a hint</summary>Divide the receipt amount by ${remaining(m)}% to work backwards.</details>${btn('close','Keep looking')}${btn('guide','Show me the basket','secondary')}`,{guide:()=>inspectBasket(m,match)},'market')
       return
     }
     show('Pip’s shopping list',`<p>Look for the ${money(m.base)} tag. The ${m.cut}% coupon comes off at checkout, not before.</p>${btn('close','Keep looking')}${btn('guide','Show me the basket','secondary')}`,{guide:()=>inspectBasket(m,match)},'market')
@@ -290,50 +378,107 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     if(isExcursion(m))return playField(m,i)
     if(i===trail.length-1){challenge(m);return}
     if(!i){conversation(m);return}
+    if(id==='cafe'&&i===2){challenge(m);return}
     const line=clue(m,i)
     const following=m.mode==='reverse'?'Check the till slip':trail[i+1].name
-    if(id==='cafe'&&i===2){receipt(m,line);return}
     if(id==='cafe'&&i===1){
       show(trail[i].name,`<p>${line}</p>${source(m)}${btn('next','Follow the first piece '+icon('right'))}`,{next:()=>startHunt(m)},id)
+      switchControl(m)
       return
     }
     show(trail[i].name,`<p>${line}</p>${source(m)}${btn('next',following+' '+icon('right'))}`,{
       next:()=>{game.steps[id]=i+1;walk(m)}
     },id)
+    switchControl(m)
   }
-  function playField(m,i,repeat=false){
+  function playField(m,i,repeat=false,quiz=false,original=m){
     const play=m.id==='archive'?archiveEncounter:fieldEncounter
-    play(m,i,{show,btn,source,dialog,repeat,checkpoint:game.steps,save,
+    const options={show:(...args)=>{show(...args);if(!repeat)switchControl(m);else if(quiz)letters()},btn,source,dialog,repeat,quick:quiz,checkpoint:game.steps,save,
+      cue,miss:key=>{if(!repeat){remember(game,m,key);save()}},
       advance:()=>{game.steps[m.id]=i+1;walk(m,true)},
-      finish:()=>{
-        if(repeat){journal(true);return}
+      finish:totals=>{
+        if(repeat){
+          if(m.mode==='startup')postReward(original,false,totals)
+          else fieldReward(original)
+          return
+        }
+        if(m.mode==='startup'){
+          delete game.steps.post
+          m.outcome=totals||{quiz:true}
+        }
+        delete game.steps[m.id+'Picks']
+        if(m.id==='archive')for(const key of game.steps.archiveDesk?.missed||[])remember(game,m,key)
         const another=fileRound(game,m)
         if(!another&&!game.done.includes(m.id))game.done.push(m.id)
         game.focus=another?'archive':null;save();refresh()
-        fieldReward(m,true)
+        if(m.mode==='startup')postReward(m,true,totals)
+        else fieldReward(m,true)
       }
-    })
+    }
+    if(m.mode==='startup'&&i>0&&!quiz)return runPost(m,options)
+    if(quiz&&m.id!=='archive'){
+      quickRound(m,{...options,show,escape,review:(line,key)=>{m.review=line;options.miss(key)}})
+      switchControl(m)
+    }else play(m,i,options)
+  }
+  function nextStop(upcoming){
+    if(!upcoming)return '<p class="next-stop complete">✓ All missions complete</p>'
+    const trip=upcoming.id==='archive'?archiveTrip(upcoming.mode):null
+    const title=trip?.title??stories[upcoming.id].quest
+    const place=trip?.start??stories[upcoming.id].place
+    return '<p class="next-stop">Next · '+escape(title)+(prefs.quick?'':'<span>'+escape(place)+'</span>')+'</p>'
+  }
+  function practise(pick,back){
+    focusPractice(pick,{show,btn,dialog,escape,letters,quick:!!prefs.quick,save,back,cue,
+      resolve:helped=>{resolvePractice(game,pick,helped);save()}})
+  }
+  // Keep one primary destination and two alternatives on every result.
+  function resultCard(m,{title,result,detail,earned,scene,place,practiceLabel,practice}){
+    const upcoming=next(),festivalOpen=!upcoming&&ready()
+    const resume=upcoming?(prefs.quick?'Next quiz':objective(upcoming).name):festivalOpen?'Join the Harbour Festival':'Back to town'
+    const forward=upcoming?()=>walk(upcoming,true):festivalOpen?festival:close
+    const pick=suggest(game)
+    const focus=()=>practise(pick,()=>isExcursion(m)?fieldReward(m):reward(m,{repeated:true}))
+    const middle=pick?btn('focus','Practise · '+focusName(pick),'secondary focus-pick'):
+      practice?btn('practice',practiceLabel,'secondary'):btn('learn','Review discoveries','secondary')
+    function chooseReplay(){
+      show('Replay',btn('game','Adventure')+btn('quiz','ABC Quiz','secondary'),{
+        game:()=>isExcursion(m)?playField(m,trailFor(m).length-1,true):challenge(m),
+        quiz:()=>quizReview(m)
+      },m.id)
+    }
+    show(escape(title),(detail?'<p>'+escape(detail)+'</p>':'')+
+      '<strong class="result">'+escape(result)+'</strong>'+starStrip(progress(game),earned)+nextStop(upcoming)+
+      '<div class="result-actions">'+btn(festivalOpen?'festival':'next',resume)+middle+btn('replay','Replay','secondary')+'</div>',
+      {next:forward,festival,focus,practice,learn:()=>journal(true),replay:chooseReplay},m.id,true)
+    if(place)dialog.querySelector('.heading small').textContent=stories[m.id].name+' · '+place
+    dialog.querySelector('.close').remove()
+    dialog.dataset.scene=scene
+    if(earned){
+      cue('star',.16)
+      if(scene==='bank')cue('lights',.54)
+    }
+  }
+  function postReward(m,earned=false,totals){
+    const result=totals&&!totals.quiz?totals.readers+' readers · $'+totals.profit+' saved':
+      m.items.length+' funding models matched'
+    resultCard(m,{title:earned?'Press star earned':'Harbour Post',result,earned,scene:'press',place:'Castle',
+      practiceLabel:'Try new numbers',practice:()=>playField(practicePost(m),1,true,false,m)})
   }
   function fieldReward(m,celebrate=false){
-    const {id}=m,bio=id==='forest',upcoming=next()
+    if(m.mode==='startup')return postReward(m,false,m.outcome)
+    const {id}=m,bio=id==='forest'
     const trip=id==='archive'?archiveTrip(m.mode):null
     const place=trip?.end??(bio?'Mountain Forest':'Warehouse')
     const line=trip?.result??(bio?'The trail is alive again. Look for the butterflies!':'The saved list is back. Parcels are moving again!')
-    const rule=trip?trip.title:fieldRule(m)
     const result=trip?m.items.length+({signal:' signals answered',kit:' instruments packed',wire:' reports published',match:' labels matched',restore:m.items.length===1?' line repaired':' lines repaired',audit:' proofs checked',incident:' reports resolved'}[m.mode]??' records restored'):fieldResult(m)
-    show(celebrate?stories[id].reward+' star earned':caseName(m),
-      `<p>${rule}</p><strong class="result">${icon('star')}${result}</strong>
-      <p>${line}</p>${upcoming?'<p class="lead">'+handoff(upcoming)+'</p>':''}
-      ${upcoming?btn('next',objective(upcoming).name+' '+icon('right')):btn('learn','Review discoveries')}
-      ${celebrate?'':source(m)+btn('again','Replay the challenge','secondary')}`,
-      {next:()=>walk(upcoming,true),learn:()=>journal(true),again:()=>playField(m,trailFor(m).length-1,true)},id,true)
-    $('.heading small').textContent=stories[id].name+' · '+place
-    if(celebrate)dialog.dataset.scene=trip?.scene??id
+    resultCard(m,{title:celebrate?stories[id].reward+' star earned':caseName(m),
+      result,detail:line,earned:celebrate,scene:trip?.scene??id,place})
   }
   function conversation(m,review=false,reply=false){
     const id=m.id
     const [question,answer]={
-      cafe:['Which price did you use?', 'I took the discount off the old price. The coupon says “today’s price”. Do those mean the same thing?'],
+      cafe:['Which price did you use?', 'I used the old price, but the coupon is for today’s menu. I think that’s why the guest paid too much.'],
       market:m.mode==='reverse'?['What does the till slip tell us?', 'We paid '+money(m.paid)+'. That is '+remaining(m)+'% of the original tag. Try dividing by that fraction.']:['How do I recognise the basket?', 'The fruit is mixed up. Look at the price tags before the sale. Only one matches the order.'],
       bank:['Did you withdraw the interest?', 'No, we left it in the account. Would that change how much we earn in year two?']
     }[id]
@@ -348,75 +493,76 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
         }
       },id)
     dialog.dataset.speaker=id
+    if(!review)switchControl(m)
     if(reply)dialog.dataset.reply='true'
   }
-  function receipt(m,line){
-    const {now,change}=calculate(m),old=calculate(m,'original').change
-    show('Repair the receipt',`<p>${line}</p><div class="receipt"><b>Sunrise Café</b>
-      <span>Old menu <b>${money(m.base)}</b></span><span>Price rise (+${m.rise}%) <b>${money(now)}</b></span>
-      <span>Coupon (−${m.cut}%) <b id="cut">−${money(old)}</b></span></div>
-      <label for="base">Apply the coupon to ($)</label><form class="answer"><input inputmode="decimal" id="base" autocomplete="off" maxlength="18" placeholder="0.00" required><button class="primary">Apply</button></form>${tip}${source(m)}<div id="continue"></div>`,{
-      next:()=>walk(m)
-    },'cafe')
-    dialog.classList.add('study')
-    $('dialog form').onsubmit=e=>{
-      e.preventDefault()
-      if(readCents($('#base').value)!==cents(now)){
-        $('#tip').textContent='Look for the price after the rise. That’s what the customer would pay without a coupon.'
-        $('#base').select();return
-      }
-      $('#cut').textContent='−'+money(change);$('#cut').className='correct'
-      if(cents(old)!==cents(change))$('#cut').insertAdjacentHTML('beforebegin','<s>−'+money(old)+'</s>')
-      $('#tip').textContent=`That’s right. ${m.cut}% of ${money(now)} saves the customer ${money(change)}.`
-      game.steps.cafe=3;save();refresh()
-      e.target.hidden=true;$('label[for=base]').hidden=true
-      $('#continue').innerHTML=btn('next','Fix the price board '+icon('right'))
-      $('#continue button').focus()
-    }
-  }
-  function decide(m,puzzle,finish){
-    const {title,question,options,index,reason,hint}=puzzle
-    const choices=options.map(([label,value],i)=>btn('pick'+i,`<small>${label}</small><b>${value}</b>`,'stub')).join('')
-    let assisted=false,solved=false
-    function pick(i){
-      if(solved)return
-      if(i!==index){
-        m.review=hint;assisted=true;save()
-        $('#tip').textContent=hint;return
-      }
-      solved=true
-      const actions=dialog.querySelectorAll('.stub')
-      for(const el of actions)el.disabled=true
-      actions[i].classList.add('marked')
-      $('#tip').textContent=reason
-      $('#seal').innerHTML=btn('stamp',icon('check')+' Close the case')
-      $('#seal button').focus()
-    }
-    show(title,`<p>${question}</p><div class="proof">${choices}</div>${tip}<div id="seal"></div>${source(m)}`,{
-      pick0:()=>pick(0),pick1:()=>pick(1),stamp:()=>{if(solved)finish(assisted)}
-    },m.id)
-    dialog.className='study decision'
-  }
-  function challenge(m,practice=false,guided=false){
+  function challenge(m,practice=false,guided=false,quiz=false){
     const id=m.id
+    // A fresh replay starts at the mini-game and leaves the active quest untouched.
+    const retry=!practice&&game.done.includes(id)&&!replay(id)
+    const review=(line,key)=>{
+      if(retry||replay(id)||practice)return
+      m.review=line;remember(game,m,key);save()
+    }
     let attempts=0,helpUsed=false
-    function finish(assisted=false){
-      const repeated=replay(id)
-      if(!practice&&(!game.done.includes(id)||repeated)){
+    function finish(assisted=false,deferReward=false){
+      const repeated=retry||replay(id)
+      dialog.querySelector('.swap-mode')?.remove()
+      if(!practice&&!retry){
         if(!repeated)game.done.push(id)
-        if(id==='cafe')delete game.steps.receipt
+        if(id==='cafe'){delete game.steps.receipt;delete game.steps.counter}
+        if(id==='bank')delete game.steps.machine
+        if(id==='market')delete game.steps.stall
+        if(quiz)game.steps[id]=trails[id].length-1
         game.focus=null;save();refresh()
       }
       if(practice){
         const order=mission(id)
         order.practiceStatus=practiceResult({guided,helpUsed,attempts,fromNotes:!!m.quote})
-        if(order.practiceStatus==='Solved solo')delete order.review
+        if(order.practiceStatus==='Solved solo'&&!order.revisits?.length)delete order.review
         order.turn=(order.turn||0)+1;save()
       }
-      reward(m,{practice,repeated,celebrate:!practice&&!repeated,assist:assisted||helpUsed||attempts>=2})
+      const showReward=()=>reward(m,{practice,repeated,celebrate:!practice&&!repeated,assist:assisted||helpUsed||attempts>=2})
+      if(deferReward)return showReward
+      showReward()
+    }
+    if(quiz){
+      quickRound(m,{show,btn,dialog,escape,source,finish,review,cue})
+      switchControl(m)
+      return
+    }
+    if((id==='bank'||id==='market')&&!practice){
+      let showReward
+      const run=id==='bank'?machine:stall,slot=id==='bank'?'machine':'stall'
+      run(m,{show,dialog,prefs,portrait,source,sound:machineCue,repeated:retry||replay(id),resume:retry?undefined:game.steps[slot],
+        saveSound:()=>write('localStorage',key+'-prefs',prefs),
+        checkpoint:state=>{if(!retry){game.steps[slot]=state;save()}},
+        review,
+        complete:assisted=>{showReward=finish(assisted,true)},
+        celebrate:()=>showReward()
+      })
+      switchControl(m)
+      return
     }
     const puzzle=!practice&&decision(m)
-    if(m.mode==='reverse'&&!practice){decide(m,puzzle,finish);return}
+    if(id==='cafe'&&!practice){
+      let showReward
+      const stage=retry?'sort':game.steps.counter||(step(id)===3?'charge':'sort')
+      counter(m,{dialog,show,source,portrait,prefs,puzzle,stage,sound:machineCue,
+        saveSound:()=>write('localStorage',key+'-prefs',prefs),
+        checkpoint:phase=>{
+          if(retry)return
+          game.steps.counter=phase
+          if(phase==='charge'||phase==='refund')game.steps.cafe=3
+          save();refresh()
+        },
+        review,
+        complete:assisted=>{showReward=finish(assisted,true)},
+        celebrate:()=>showReward()
+      })
+      switchControl(m)
+      return
+    }
     if(m.mode==='reverse'){
       const prompt='A shopper paid '+money(m.paid)+' after '+m.cut+'% off. Find the original tag.'
       show('Recover the original price',`<p>${prompt}</p><form><label for="amount">Original tag ($)</label>
@@ -427,8 +573,10 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
       $('dialog form').onsubmit=e=>{
         e.preventDefault()
         if(readCents($('#amount').value)!==cents(m.base)){
+          cue('retry')
           attempts++;$('#tip').textContent='Try dividing '+money(m.paid)+' by '+remaining(m)+'%.';return
         }
+        cue('correct')
         finish()
       }
       return
@@ -466,6 +614,7 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
       if(error){
         const valid=readCents($('#amount').value)!==null
         if(valid){
+          cue('retry')
           attempts++
           const order=mission(id)
           order.review=error.startsWith('That’s the size')?'Tell the change apart from the final amount.':
@@ -477,8 +626,8 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
         $('#amount').select();return
       }
       helpUsed||=hint.open
-      if(puzzle)decide(m,puzzle,finish)
-      else finish()
+      cue('correct')
+      finish()
     }
   }
   function reward(m,{practice,repeated,celebrate,assist}={}){
@@ -486,16 +635,11 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     const order=mission(id),turn=order.turn||0,extra=order.practice?.[turn]
     const exact=cents(now)+(id==='bank'?1:-1)*cents(change)===cents(total)
     const result=m.mode==='reverse'?discovery(m).trail:`${money(now)} ${id==='bank'?'+':'−'} ${money(change)} ${exact?'=':'≈'} ${money(total)}`
-    const upcoming=next(),other=upcoming&&upcoming.id!==id
-    const introduction=other&&step(upcoming.id)===0?handoff(upcoming):''
-    show(practice?'That balances!':repeated?'Receipt restored':stories[id].reward+' star earned',`<p>${m.mode==='reverse'?discovery(m).rule:guidance(m)}</p><strong class="result">${icon('star')}${result}</strong>
-      <p>${practice?'You used the same idea with different numbers.':restored[id]}</p>
-      ${introduction?`<div class="handoff">${face(upcoming.id)}<span>${introduction}</span></div>`:''}
-      ${upcoming?btn('next',objective(upcoming).name+' '+icon('right')):ready()?btn('festival','Join the Harbour Festival '+icon('right')):btn('learn','Review discoveries')}${btn('practice',extra?`Try my notes · Page ${extra.page}`:'Try practice numbers','secondary')}
-      ${!celebrate&&!practice?btn('talk','Replay conversation with '+stories[id].name,'secondary'):''}
-      ${id==='cafe'&&!practice?btn('replay','Replay the receipt hunt','secondary'):''}`,
-      {next:()=>walk(upcoming,true),festival,talk:()=>conversation(order,true),learn:()=>journal(true),replay:()=>startHunt(order),practice:()=>challenge(nextPractice(order),true,assist)},id,true)
-    if(celebrate)dialog.dataset.scene=id
+    const title=practice?'That balances!':repeated?(id==='bank'?'Ledger verified':id==='market'?'Basket delivered':'Receipt restored'):stories[id].reward+' star earned'
+    const detail=practice||repeated?(m.mode==='reverse'?discovery(m).rule:guidance(m)):restored[id]
+    resultCard(order,{title,result,detail,earned:celebrate,scene:id,
+      practiceLabel:extra?'Try my notes · Page '+extra.page:'Try practice numbers',
+      practice:()=>challenge(nextPractice(order),true,assist)})
   }
   function visit(id,fromMap=false){
     if(id==='warehouse'&&next()?.id==='academy'&&step('academy')===2)id='academy'
@@ -513,18 +657,23 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
   function cinematic(key,title,tag,copy,action,label){
     show(title,`<p>${copy}</p>${btn(action,label+' '+icon('right'))}`,{
       home:()=>{close();restorePosition();save();refresh()},
-      budget:()=>budget(),resume:()=>{close();remind()}
+      budget:()=>budget(),resume:()=>{close();remind()},follow:()=>finishIntro(true)
     })
     dialog.dataset.speaker=key
     $('.heading small').textContent=tag
     $('.heading').insertAdjacentHTML('afterbegin',face('player',key==='festival'))
+  }
+  function finishIntro(first){
+    close()
+    if(!first)remind()
+    else if(game.personal&&next())walk(next(),true)
   }
   function intro(first=false){
     const {id,mode}=game.missions[0],lead=stories[id]
     if(!prefs.calm){
       show(chapter,`<div class="subtitle" role="status"><small></small><strong></strong></div>
         <div class="duration" aria-hidden="true"><i></i></div>${btn('skip','Skip '+icon('right'))}`,
-        {skip:()=>{close();if(!first)remind()}})
+        {skip:()=>finishIntro(first)})
       dialog.dataset.speaker='brief'
       dialog.className='prologue'
       const start=isExcursion(game.missions[0])?6.25:0
@@ -534,22 +683,23 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
       return
     }
     const firstStop='Find '+lead.name+' at '+(id==='archive'?archiveTrip(mode).start:lead.place)+'.'
+    const action=first?(game.personal?'follow':'close'):'resume'
+    const label=first?(game.personal?'Meet '+lead.name:'Take the case'):'Back to my case'
     if(!fullChapter()){
       cinematic('brief','A case for Nori','Little Harbour  ·  Apprentice Detective',
-        'You’re <b>Nori</b>, Little Harbour’s newest detective.<br><b>First lead</b> · '+firstStop,first?'close':'resume',first?'Take the case':'Back to my case')
+        'You’re <b>Nori</b>, Little Harbour’s newest detective.<br><b>First lead</b> · '+firstStop,action,label)
       return
     }
     cinematic('brief',chapter,'Chapter 01  ·  Apprentice Detective',
       'You’re <b>Nori</b>, Little Harbour’s newest detective. Three mix-ups have put the Harbour Festival on hold. Solve them to open the festival!<br><b>First lead</b> · '+firstStop,
-      first?'close':'resume',first?'Take the case':'Back to my case')
+      action,label)
   }
   function advance(delta){
     if(!film)return
     film.time+=delta
     if(film.time>=filmLength){
       const {first}=film
-      close()
-      if(!first)remind()
+      finishIntro(first)
       return first
     }
     const beat=shot(film.time,film.id,fullChapter(),film.mode)
@@ -566,6 +716,7 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     cinematic('festival','Harbour Festival','Chapter 01  ·  Case closed',
       'The castle gates are open! You brought lunch, fruit and lights back to the festival.<br><b>Badge earned · Harbour Detective</b>',
       'home','Explore Town Square')
+    if(!prefs.calm)cue('gate',.35)
     dialog.insertAdjacentHTML('beforeend',btn('budget','Bonus case · Festival budget','secondary'))
   }
   function budget(){
@@ -579,54 +730,70 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
       e.preventDefault()
       const amount=readCents($('#amount').value)
       if(amount!==Math.abs(difference)||($('#kind').value==='short')!==(difference<0)){
+        cue('retry')
         $('#tip').textContent='Add lunch and fruit first. Which is larger, the bill or the savings?'
         return
       }
+      cue('correct')
       $('dialog form').hidden=true
       $('#tip').textContent='Budget checked! '+money(balance)+' − '+money(lunch)+' − '+money(basket)+' = '+(difference<0?'−':'')+money(amount/100)+(difference<0?' short.':' left.')
     }
   }
   function journal(knowledge=false){
     const actions={notes:()=>notes(),cases:()=>journal(),knowledge:()=>journal(true),festival,brief:()=>intro()}
+    const pick=knowledge&&suggest(game)
+    if(pick)actions.focus=()=>practise(pick,()=>journal(true))
+    const recommendation=pick?'<article class="focus-card"><b>One more try with '+stories[pick.m.id].name+'</b>'+
+      '<p>'+(pick.ticket.turn?'This step is still on your list. Try it on your own.':
+        pick.m.mode==='startup'&&!prefs.quick?'Try a new edition for the funding model you retried.':
+        'You retried this step. Try it once more on its own.')+' Your stars are safe.</p>'+btn('focus','Practise · '+focusName(pick),'secondary focus-pick')+'</article>':''
     const history=(game.steps.filed||[]).map(({mission:m,missed},i)=>{
       const action='filed'+i
-      actions[action]=()=>playField(m,trailFor(m).length-1,true)
+      actions['quiz-'+action]=()=>quizReview(m)
+      actions[action]=()=>m.mode==='startup'?postReward(m,false,m.outcome):playField(m,trailFor(m).length-1,true)
+      if(m.mode==='startup')return knowledge?'<article><b>Business simulator</b>'+source(m)+btn(action,'Review the Post','secondary')+'</article>':
+        btn(action,face('archive',true)+'<span>Harbour Post</span>'+icon('star'),'row')
       return knowledge?`<article><div class="topic"><b>${plan(m).topic}</b><small>Case solved</small></div>
-        <p>${missed?missed+' reviewed twice':'First pass complete'}</p>${source(m)}${btn(action,'Review with Reed','secondary')}</article>`:
+        <p>${missed?missed+' reviewed twice':'First pass complete'}</p>${source(m)}${btn(action,'Review with Reed','secondary')}${btn('quiz-'+action,'ABC Quiz','secondary')}</article>`:
         btn(action,face('archive',true)+'<span>'+escape(caseName(m))+'<small>Replay · '+archiveTrip(m.mode).end+'</small></span>'+icon('star'),'row')
     }).join('')
     const pending=(game.steps.pending||[]).map(m=>'<small class="up-next">Up next with Reed · '+escape(caseName(m))+' · '+archiveTrip(m.mode).end+'</small>').join('')
     const rows=game.missions.map((m,index)=>{
       const id=m.id,done=game.done.includes(id),story=stories[id]
       actions[id]=()=>visit(id)
+      actions['quiz-'+id]=()=>quizReview(m)
+      const quizButton=btn('quiz-'+id,'ABC Quiz','secondary')
       const place=id==='archive'?destination(m,step(id)).place:story.place
       if(!knowledge)return btn(id,face(id,done)+'<span><small>'+(game.steps.filed?story.name:'Case 0'+(index+1))+' · '+place+'</small>' +escape(caseName(m))+'<small>'+(done&&!replay(id)?'Review solution':objective(m).name)+'</small></span>'+icon(done?'star':'right'),'row'+(next()===m?' current':''))+(id==='archive'?pending:'')
       const status=done?(m.practiceStatus||'Case solved'):step(id)?'Investigating':'New'
       const heading=`<div class="topic"><b>${m.mode?plan(m).topic:story.concept}</b><small>${status}</small></div>`
       if(!done)return '<article>'+heading+btn(id,objective(m).name+' '+icon('right'),'secondary')+'</article>'
+      if(m.mode==='startup')return '<article>'+heading+source(m)+btn(id,'Review the Post','secondary')+'</article>'
       if(id==='archive'){
         const missed=game.steps.archiveDesk?.missed.length||0
         const unit=m.mode==='signal'?'signals answered':m.mode==='kit'?'instruments packed':m.mode==='incident'||m.mode==='wire'?'reports resolved':'records restored'
-        return `<article>${heading}<p>${m.items.length} ${unit} · ${missed?missed+' reviewed twice':'First pass complete'}</p>${source(m)}${btn(id,'Review with Reed','secondary')}</article>`
+        return `<article>${heading}<p>${m.items.length} ${unit} · ${missed?missed+' reviewed twice':'First pass complete'}</p>${source(m)}${btn(id,'Review with Reed','secondary')}${quizButton}</article>`
       }
-      if(isExcursion(m))return `<article>${heading}<p>${fieldRule(m)}</p><strong>${fieldResult(m)}</strong>${source(m)}${btn(id,'Review with '+story.name,'secondary')}</article>`
+      if(isExcursion(m))return `<article>${heading}<p>${fieldRule(m)}</p><strong>${fieldResult(m)}</strong>${source(m)}${btn(id,'Review with '+story.name,'secondary')}${quizButton}</article>`
       const {rule,trail}=discovery(m)
       const extra=m.practice?.[m.turn||0]
+      actions['talk-'+id]=()=>conversation(m,true)
       actions['test-'+id]=()=>challenge(nextPractice(m),true)
       return `<article>${heading}<p>${rule}</p><strong>${trail}</strong>
         ${m.review?'<p class="review">Check next time · '+escape(m.review)+'</p>':''}
-        ${source(m)}${btn('test-'+id,extra?'Try my notes · Page '+extra.page:'Try new numbers','secondary')}</article>`
+        ${source(m)}${btn('talk-'+id,'Talk to '+story.name,'secondary')}${btn('test-'+id,extra?'Try my notes · Page '+extra.page:'Try new numbers','secondary')}${quizButton}</article>`
     }).join('')
     const summary=recap(next(),game.steps,game.done)
     const goal=fullChapter()?(ready()?'Festival open':chapter):'Cases from my notes'
     const tabs=`<div class="tabs"><button data-do="cases" aria-pressed="${!knowledge}">Cases</button><button data-do="knowledge" aria-pressed="${knowledge}">Discoveries</button><button data-do="notes">My notes</button></div>`
-    const lead=knowledge&&game.missions.some(isExcursion)?'Revisit a clue or replay a challenge with your guide.':knowledge?'Solve a new example on your first try without hints to earn “Solved solo”.':
+    const lead=knowledge&&!next()?'All stars earned! Review a case or retry an ABC Quiz.':knowledge&&game.missions.some(isExcursion)?'Revisit a clue or replay a challenge with your guide.':knowledge?'Solve a new example on your first try without hints to earn “Solved solo”.':
       (summary||'All cases solved. Open Discoveries to practise again.')
-    show('Detective Notebook',tabs+`<p class="lead">${lead}</p>`+rows+history+
+    show('Detective Notebook',starStrip()+tabs+(recommendation||`<p class="lead">${lead}</p>`)+rows+history+
       (!knowledge&&ready()?btn('festival','Join the Harbour Festival'):'')+
       (!knowledge?btn('brief','Replay opening','secondary'):'')+
       `<small class="storage">${!saved?'Storage blocked. Keep this page open.':game.personal?'Notes and progress stay in this tab only.':'Starter cases save in this browser.'}</small>`,actions)
     dialog.className='notebook'
+    cue('page')
     $('.heading small').textContent=goal+' · '+score()
     $('.heading').insertAdjacentHTML('afterbegin',face('player',ready()))
   }
@@ -635,12 +802,17 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     $('.heading small').textContent=label
     $('.heading').insertAdjacentHTML('afterbegin',face('player'))
   }
-  function casePreview({missions,warnings},draft,count){
-    let first=0
+  // Unsubmitted text stays in memory only.
+  let pendingNotes={}
+  function casePreview({missions,warnings,ruleReview},sourceLabel,sample,pageCount){
+    let first=0,quick=!!prefs.quick
+    const notice=importNotice(warnings)
+    const others=warnings.filter(w=>w!==notice)
     const actions={
-      back:()=>notes(draft),
+      back:()=>notes(),
       begin:()=>{
-        leaveMarket();save()
+        setMode(quick);leaveMarket();save()
+        if(!sample)pendingNotes={}
         const ordered=[missions[first],...missions.filter((_,i)=>i!==first)]
         game=fresh({missions:ordered,warnings},true)
         if(menu){restorePosition();enter(false)}
@@ -651,26 +823,63 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
       first=index
       for(const el of dialog.querySelectorAll('[data-case]'))el.hidden=Number(el.dataset.case)!==first
       for(const button of dialog.querySelectorAll('.route-list button'))button.setAttribute('aria-pressed',button.dataset.do==='pick'+first)
-      $('[data-do=begin] span').textContent='Meet '+stories[missions[first].id].name+' first'
+      updateLabel()
     })
     const multiple=missions.length>1
-    show(multiple?'Choose your first case':'Your case is ready',
-      (multiple?routeButtons(missions):'')+caseFiles(missions)+
-      (warnings.length?'<details class="omitted"><summary>Import details ('+warnings.length+')</summary>'+warnings.map(w=>'<p class="caution">'+escape(w)+'</p>').join('')+'</details>':'')+
+    const updateLabel=()=>{
+      dialog.classList.toggle('quiz-plan',quick)
+      const m=missions[first],place=m.id==='archive'?archiveTrip(m.mode).start:stories[m.id].place
+      $('[data-do=begin] span').textContent=quick?'Start ABC Quiz':'Meet '+stories[m.id].name+' · '+place
+    }
+    show(multiple?'Pick your first mission':'Your mission is ready',
+      '<div class="target-stars">'+starStrip({solved:0,total:missions.length})+'<small>One star per mission</small></div>'+
+      '<small class="coverage">'+importCoverage(missions,pageCount)+'</small>'+
+      (multiple?routeButtons(missions):'')+caseFiles(missions,face)+
+      (notice?'<p class="caution rule-review">'+escape(notice)+'</p>':'')+
+      '<div id="note-mode"></div>'+
       (game.personal?'<small>Starting replaces your current notes and their progress.</small>':'')+
-      btn('begin','<span>Meet '+stories[missions[0].id].name+(multiple?' first':'')+'</span>'+icon('right'))+
-      btn('back','Change notes','quiet'),actions)
-    deskHeading(count+' page'+(count===1?'':'s')+' · '+missions.length+' case'+(multiple?'s':''))
+      (ruleReview?'<p class="caution rule-review">'+escape(ruleReview)+'</p>':'')+
+      btn('begin','<span></span>'+icon('right'))+
+      '<div class="desk-links">'+btn('back','Change notes','quiet')+
+      (others.length?'<details class="omitted"><summary>Import details ('+others.length+')</summary>'+others.map(w=>'<p class="caution">'+escape(w)+'</p>').join('')+'</details>':'')+'</div>',actions)
+    deskHeading(sourceLabel+' · '+missions.length+' mission'+(multiple?'s':''))
+    dialog.classList.add('mission-plan')
+    for(const panel of dialog.querySelectorAll('.insight details')){
+      panel.name='insight-'+panel.closest('[data-case]').dataset.case
+      panel.ontoggle=()=>{
+        if(panel.open&&panel.closest('.filed:not([hidden])')){
+          panel.parentElement.scrollIntoView({block:'nearest'})
+        }
+      }
+    }
+    picker($('#note-mode'),value=>{quick=value;updateLabel()});updateLabel()
   }
-  function notes(draft={},fieldSample=false){
-    function example(sample,story=true){text.value=sample;choose(null);$('#stories').checked=story;text.focus()}
-    show('Create an adventure',deskForm(!!ask(),game.personal),{
+  function notes(fieldSample=false){
+    const draft=pendingNotes
+    let editable=''
+    const replaceWith=source=>!(text.value||draft.file)||(!draft.file&&text.value===draft.example)||window.confirm(`Replace your current notes with ${source}? Cancel to keep your draft.`)
+    function example(sample,story=true){
+      if(!replaceWith('this example'))return false
+      text.value=draft.example=sample;choose(null);storiesSwitch.checked=draft.storyCases=story;text.focus()
+      return true
+    }
+    show('Notes to missions',deskForm(!!ask(),game.personal),{
+      cancel:()=>notes(),
       preview:()=>scan(false),sample:()=>scan(true),field:()=>scan('field'),
+      clear:()=>{text.value='';choose(null);text.focus()},
+      'edit-copy':()=>{
+        if(!editable)return
+        text.value=editable;draft.example=undefined
+        choose(null);text.focus();text.setSelectionRange(0,0)
+      },
+      studio:()=>example(harbourNotes),startup:()=>example(businessNotes),
       signals:()=>example(signalNotes),weather:()=>example(weatherNotes),trade:()=>example(tradeNotes),gazette:()=>example(pressNotes),
       forces:()=>example('Porter’s Five Forces\n1. Buyer power\n2. New entrants\n3. Industry rivalry\n4. Supplier power\n5. Substitutes'),
-      timeline:()=>example(timelineSample),glossary:()=>example(glossarySample,false),passage:()=>example(passageSample),
-      slip:()=>{text.value='Paid $60 after a 25% discount.';choose(null);scan(false)},
+      timeline:()=>example(timelineSample),glossary:()=>example(glossarySample),passage:()=>example(passageSample),
+      slip:()=>{if(example('Paid $60 after a 25% discount.',storiesSwitch.checked))scan(false)},
       restore:()=>{
+        if(!replaceWith('the starter quests'))return
+        pendingNotes={}
         leaveMarket();write('sessionStorage',key,null)
         const starterSave=read('localStorage')
         game=starterSave||fresh(defaults)
@@ -680,24 +889,47 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
       }
     })
     deskHeading('Nori’s desk')
-    const input=$('#file'),text=$('#text'),drop=$('.drop')
+    const input=$('#file'),text=$('#text'),drop=$('.drop'),storiesSwitch=$('#stories')
+    const info=$('#file-info').textContent
     function choose(file){
       draft.file=file
+      editable=''
+      $('[data-do=edit-copy]').hidden=true
       $('#filename').textContent=file?.name||'Choose a file or drop it here'
-      if(!file)input.value=''
-      else text.value=''
+      $('#file-info').textContent=file?Math.ceil(file.size/1024)+' KB · Choose another file':info
+      drop.classList.toggle('loaded',!!file)
+      if(file)text.value=''
+      draft.text=text.value
+      $('[data-do=clear]').hidden=!(file||text.value)
+      $('.paste label').textContent=file?'Ready to preview':'Or paste notes'
+      $('.paste label').htmlFor=file?'file':'text'
+      text.hidden=!!file
       $('#tip').textContent=''
     }
-    $('#stories').checked=draft.storyCases??true
+    function selectFile(file){
+      // The picker already changed its FileList. Keep the accepted File in
+      // the draft and allow picking the same file again after a cancellation.
+      input.value=''
+      if(!file)return
+      const error=!/\.(pdf|md|txt)$/i.test(file.name)?'Choose a PDF, Markdown or TXT file.':
+        !file.size?'This file is empty. Choose another file or paste notes.':
+        file.size>12*1024*1024?'This file exceeds 12 MB. Choose a smaller file or paste one section.':''
+      if(error){
+        $('#tip').textContent=error
+        $('#tip').scrollIntoView({block:'nearest'})
+      }else if(replaceWith('this file'))choose(file)
+    }
+    storiesSwitch.checked=draft.storyCases??true
+    storiesSwitch.onchange=()=>{draft.storyCases=storiesSwitch.checked}
     text.value=draft.text||''
     choose(draft.file)
-    input.onchange=()=>choose(input.files[0])
+    input.onchange=()=>selectFile(input.files[0])
     text.oninput=()=>choose(null)
     drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')}
     drop.ondragleave=()=>drop.classList.remove('drag')
     drop.ondrop=e=>{
       e.preventDefault();drop.classList.remove('drag')
-      if(!input.disabled)choose(e.dataTransfer.files[0])
+      if(!input.disabled)selectFile(e.dataTransfer.files[0])
     }
     if(fieldSample)scan('field')
     async function scan(sample){
@@ -706,7 +938,7 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
         return
       }
       draft.text=text.value
-      draft.storyCases=$('#stories').checked
+      draft.storyCases=storiesSwitch.checked
       const version=revision
       const entry=$('.entry'),reading=$('#reading')
       function status(stage,detail){
@@ -714,19 +946,28 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
         reading.querySelector('h3').textContent=stage
         reading.querySelector('p').textContent=detail
       }
-      entry.hidden=true;reading.hidden=false
+      entry.hidden=true;reading.hidden=false;dialog.scrollTop=0
+      editable=''
+      $('[data-do=edit-copy]').hidden=true
       status('Reading your notes…','Looking for selectable text.')
       try{
         const file=sample?await samplePDF(sample==='field'):draft.file
         const pages=file?await parseFile(file,hosted?undefined:embeddedPDF):[draft.text.trim()]
         if(version!==revision)return
+        // Only offer editing when the whole text fits without losing page references.
+        if(!sample&&file&&pages.length===1&&pages[0].length<=text.maxLength)editable=pages[0].trim()
+        const pdf=file&&/\.pdf$/i.test(file.name)
+        const sourceLabel=pdf?(sample?'Sample PDF':'PDF')+' · '+pages.length+' page'+(pages.length===1?'':'s'):
+          file?(/\.md$/i.test(file.name)?'Markdown':'Text file'):draft.text===draft.example?'Sample notes':'Pasted notes'
         const stages={
           retrieve:'Finding examples…',
           plan:ask()?'Matching clues on this Mac…':'Matching clues to residents…',
           maths:'Checking for maths cases…',
           archive:'Checking for archive records…',
+          business:'Planning customer demand on this Mac…',
+          route:'Choosing games for your notes…',
           writeScene:'Writing a story on this Mac…',
-          checkScene:'Checking each report against your notes…',
+          checkScene:'Matching practice drafts to source lines…',
           lecture:'Connecting ideas from your notes…',
           archivePlan:ask()?'Choosing an archive task on this Mac…':'Sorting the archive records…',
           verify:'Checking the evidence…'
@@ -735,18 +976,22 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
         const active=fn=>fn&&((...args)=>version===revision?fn(...args):undefined)
         const result=await prepareAdventure(pages,{
           ask:active(ask('plan')),askField:active(ask('field')),askMission:active(ask('missions')),
-          storyCases:draft.storyCases,askStory:active(ask('missions')),
+          storyCases:draft.storyCases,askStory:active(ask('missions')),askRoute:active(ask('missions')),
           rank:hosted&&prefs.ai&&available?active(rank):undefined,
-          onStage:step=>status(stages[step],pages.length+' page'+(pages.length===1?'':'s')+' read')
+          onStage:step=>status(stages[step]||'Matching your notes…',sourceLabel+' · Preview before you play')
         })
         if(version!==revision)return
+        if(!result.missions.length&&result.ruleReview)throw Error(result.ruleReview)
+        if(!result.missions.length&&importNotice(result.warnings))throw Error(importNotice(result.warnings))
         if(!result.missions.length)throw Error(!pages.some(p=>p.trim())?
           'I couldn’t read any text. Try a PDF with selectable text or paste a passage here.':
           'I read your notes but couldn’t verify a puzzle yet. Try two definitions, two if–then rules or three steps in order. Your current game is safe.')
-        casePreview(result,draft,pages.length)
+        casePreview(result,sourceLabel,sample,pages.length)
       }catch(error){
         if(version!==revision)return
         entry.hidden=false;reading.hidden=true
+        if(draft.file)$('.paste label').textContent='File selected'
+        $('[data-do=edit-copy]').hidden=!editable
         $('#tip').textContent=error.message
         $('#tip').scrollIntoView({block:'nearest'})
       }
@@ -758,14 +1003,16 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     document.body.classList.remove('menu')
     // Opening a dialogue pauses navigation and hides the movement tip.
     // Prepare it after the briefing so it returns when the card closes.
-    if(!resuming)intro(true)
+    if(!resuming&&!prefs.quick)intro(true)
     const how=$('#how')
     how.hidden=started||prefs.calm
     how.innerHTML=(matchMedia('(pointer:coarse)').matches?
       'Tap to walk or use the stick.':
       'Walk with <kbd>WASD</kbd> or click the ground.')+(prefs.trail===false?'':' Follow the gold trail.')
     started=true;save();refresh()
-    if(resuming)remind()
+    if(prefs.quick&&!next())journal(true)
+    else if(prefs.quick)walk(next())
+    else if(resuming)remind()
   }
   function titleScreen(){
     if(dialog.open)close()
@@ -773,33 +1020,85 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     menu=true
     hideCast()
     document.body.classList.add('menu')
-    const label=started?'Continue Journey':'Start Adventure'
-    const summary=started?(game.personal?'My notes':'Starter quests')+' · '+score()+' stars':'Nori’s first case · 3 maths mysteries'
+    picker($('#menu-mode'),quick=>{setMode(quick);startLabel()})
+    startLabel()
+  }
+  function startLabel(){
+    const label=prefs.quick?(!next()?'Review Quizzes':started?'Continue Quiz':'Start Quiz'):started?'Continue Journey':'Start Adventure'
+    const summary=started?(game.personal?'My notes':'Starter quests')+' · '+score()+' stars':'Nori’s 3 maths mysteries'
     $('#start').innerHTML=icon(started?'star':'pin')+'<span>'+label+'<small>'+summary+'</small></span>'+icon('right')
   }
   $('#brand').innerHTML=logo
   $('#identity').innerHTML=face('player')
   $('#start').onclick=()=>enter(started)
   $('#field').innerHTML='<span class="duo">'+face('forest')+face('academy')+'</span><span>Biology &amp; ICT<small>Play two sample cases</small></span>'+icon('right')
-  $('#field').onclick=()=>notes({},true)
+  $('#field').onclick=()=>notes(true)
   $('#import').innerHTML=icon('book')+'<span>Create My Adventure<small>Upload notes or try a sample</small></span>'+icon('right')
   $('#import').onclick=()=>notes()
   $('#settings').innerHTML=$('#prefs').innerHTML=icon('cog');$('#notes').innerHTML=icon('upload')+'My notes'
   $('#settings').onclick=$('#prefs').onclick=()=>{
-    show('Play settings',`<label><input type="checkbox" id="calm" ${prefs.calm?'checked':''}> Reduce motion and hide map tools</label>
+    const channel=(id,label,on)=>`<div class="audio-channel">
+      <label><input type="checkbox" id="${id}" ${on?'checked':''}> ${label}</label>
+      <output for="${id}Volume">${volume(prefs,id)}%</output>
+      <input type="range" id="${id}Volume" aria-label="${label} volume" min="0" max="100" value="${volume(prefs,id)}" ${on?'':'disabled'}></div>`
+    show('Play settings',`${channel('music','Background music',music)}
+      ${channel('ambient','Ambient sounds',prefs.ambient!==false)}
+      ${channel('interfaceSound','Sound effects',prefs.interfaceSound!==false)}
+      <small>Music and ambience generated using Google Flow by Issac.</small>
+      <label><input type="checkbox" id="calm" ${prefs.calm?'checked':''}> Reduce motion and hide map tools</label>
       <label><input type="checkbox" id="trail" ${prefs.trail===false?'':'checked'}> Show the gold quest trail</label>
       <label><input type="checkbox" id="reminders" ${prefs.reminders===false?'':'checked'}> Show a reminder when I return</label>
       ${hosted?`<label><input type="checkbox" id="ai" ${prefs.ai?'checked':''}> Use Apple AI when available</label>`:''}
       <p>Follow the gold trail or tap the portrait to walk automatically. Tap the ground to walk, drag to turn and pinch or scroll to zoom.</p><p>WASD to move, Shift to run, F for your quest, M for the map, N for the notebook, H for home. Q and E rotate the view. Escape cancels a route.</p>${btn('close',menu?'Back to menu':'Back to town')}${menu?'':btn('menu','Save & return to menu','secondary')}`,{menu:titleScreen})
-    dialog.onchange=()=>{
+    for(const slider of dialog.querySelectorAll('.audio-channel input[type=range]')){
+      slider.oninput=()=>{
+        slider.previousElementSibling.value=slider.value+'%'
+        prefs[slider.id]=slider.valueAsNumber;audio.levels()
+      }
+    }
+    dialog.onchange=event=>{
       if(!$('#calm'))return
+      const input=event.target
+      if(input.type==='range'){
+        write('localStorage',key+'-prefs',prefs)
+        if(input.id==='interfaceSoundVolume')cue('correct')
+        return
+      }
+      if(input.closest('.audio-channel'))$('#'+input.id+'Volume').disabled=!input.checked
+      if(music!==$('#music').checked){
+        music=$('#music').checked;audio.setMusic(music)
+        write('localStorage','qm-music',{enabled:music})
+        return
+      }
+      prefs.ambient=$('#ambient').checked;prefs.interfaceSound=$('#interfaceSound').checked
+      audio.levels()
       prefs.calm=$('#calm').checked;prefs.trail=$('#trail').checked;prefs.ai=$('#ai')?.checked??prefs.ai
       prefs.reminders=$('#reminders').checked
       write('localStorage',key+'-prefs',prefs);refresh()
     }
   }
+  $('#swap').onclick=()=>{if(next())flip(next())}
   $('#journal').onclick=()=>journal();$('#notes').onclick=()=>notes();target.onclick=quest.onclick=act
   refresh();titleScreen()
+  if(location.hash==='#startup'||location.hash==='#studio'){
+    await modelReady
+    const text=location.hash==='#studio'?harbourNotes:businessNotes
+    pendingNotes={text,example:text}
+    notes()
+    // A reload should resume the tab's checkpoint, not reopen the sample.
+    history.replaceState(null,'',location.href.split('#')[0])
+  }
+  if(preview){
+    prefs.quick=false
+    const {x,z}=trails[preview][2]
+    restorePosition([x,z])
+    menu=false;started=true
+    document.body.classList.remove('menu')
+    document.body.classList.add('ready')
+    game.focus=preview;game.steps[preview]=2
+    if(preview==='cafe')game.steps.receipt=complete
+    refresh();encounter(mission(preview))
+  }
   function hideCast(){
     for(const npc of Object.values(actors))npc.visible=false
     for(const paper of papers)paper.update(false)
@@ -808,9 +1107,9 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
     get stars(){return game.done},
     get scenery(){return scenery},
     get guide(){return guide},get menu(){return menu},get trail(){return prefs.trail!==false},
-    get collecting(){return hunt(next()?.id)},
+    get collecting(){return !prefs.quick&&hunt(next()?.id)},
     pick(ray){
-      if(hunt(next()?.id)){
+      if(!prefs.quick&&hunt(next()?.id)){
         const s=missing(game.steps.receipt).find(s=>ray.intersectObject(papers[scraps.indexOf(s)].hit).length)
         if(s){seek(s);return true}
       }
@@ -826,8 +1125,9 @@ export async function adventure(scene,go,pause,xy,exitMap,restorePosition){
       if(index&&index!==step(id)&&!game.done.includes(id))return false
       return visit(id)
     },
-    frame(project,over,t,camera){
-      const [x,z]=xy(),m=next(),collecting=hunt(m?.id)
+    frame(project,over,t,camera,distance){
+      const [x,z]=xy(),m=next(),collecting=!prefs.quick&&hunt(m?.id)
+      audio.update(x,z,menu||over,distance)
       papers.forEach((paper,i)=>paper.update(collecting&&!over&&!(game.steps.receipt&scraps[i].bit),t,camera))
       for(const [id,npc] of Object.entries(actors)){
         const dx=x-npc.position.x,dz=z-npc.position.z,d=Math.hypot(dx,dz)

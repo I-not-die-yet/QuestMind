@@ -1,73 +1,57 @@
 # QuestMind · Little Harbour
 
-When fog covers the harbour, should the ferry crew light the pier lamps or ring a bell? **Your notes decide.**
+**Turn revision notes into decisions you can play.** Rebuild a food chain, test what survives a power cut or keep a newspaper free for its readers. Each mission lets you check the passage it came from and practise a step you missed.
 
-QuestMind turns supported study material into short 3D investigations. It is designed for secondary students who lose their place in long revision sheets. A resident gives one objective at a time. Students can inspect the source, try again after a mistake and revisit the case in the Detective Notebook.
+We designed Little Harbour for secondary students who struggle to get started or lose their place while revising, including students with ADHD. One resident gives you one problem at a time. You can explore in **Adventure**, switch to **ABC Quiz** for direct questions and keep the same progress.
 
-![QuestMind Little Harbour title screen](docs/screenshots/01-title-screen.png)
+| Biology · predict what changes | ICT · try a different device |
+| --- | --- |
+| ![Fern asks who loses a food source when frogs disappear](docs/screenshots/field-predict.jpg) | ![Byte explains why the delivery list vanished after a power cut](docs/screenshots/field-retry.jpg) |
 
-## Play offline
+## Play in a browser
 
-1. On GitHub, choose **Code → Download ZIP** and extract the archive. Open **QuestMind-Adventure.html** on your computer in a recent Chrome browser with WebGL 2 enabled. The GitHub file preview only shows source.
-2. Choose **Create My Adventure → Island signals**. Keep **Turn definitions and rules into missions** checked.
-3. Replace `light the pier lamps` with `ring the fog bell`. Select **Create my cases → Inspect the evidence** and check the fog rule.
-4. Meet Reed and use **F** or tap the quest card to follow the objective. When the fog message appears, choose the bell. Try the original note in another fresh tab to see the answer change.
+Download and extract the repository or clone it. Open **`QuestMind-Adventure.html`** from the extracted folder in a desktop browser with WebGL 2. We tested Chrome. The offline game needs no install, account, API key or internet connection. GitHub's file viewer does not run the game.
 
-No installation, account or API key is required for offline play. **Start Adventure** opens the maths chapter. **Biology & ICT** uses the [sample PDF](play/Field-notes.pdf). Press **N** for the notebook, **M** for the map or **H** to return to Town Square. Settings include reduced motion and quest guidance.
+1. Choose **Create My Adventure** and select [Field-notes.pdf](play/Field-notes.pdf) from the `play` folder. Press **Preview missions**. For a quick start without choosing a file, use **Biology & ICT** on the title screen.
+2. Open **View source lines** in the preview. Page 1 supplies Fern's food chain. Page 2 supplies Byte's memory and storage problem.
+3. In **Adventure**, meet Fern. Rebuild the trail, watch the meadow and predict which animal loses a food source if the frogs disappear.
+4. At Byte's warehouse, try RAM for both jobs. Run the blackout test, then change where you save the delivery list. Finish the mission and choose **Practise** to revisit that specific mistake. A first-try answer without help clears the step. Your stars stay earned.
 
-## Try another set of notes
+## See what Apple AI changes
 
-Use the example buttons or upload the linked files. The game recognises specific relationships in the text. It can skip a passage or decline to make a case when the evidence is unclear.
-
-| Example button | Destination | Activity |
-| --- | --- | --- |
-| **Island signals** ([MD](play/Island-signals.md)) | New Island | Read an incoming signal and send the action stated in your notes. |
-| **Ferry survey** ([TXT](play/Ferry-survey.txt)) | Academy | Pack the instrument that measures what the crew needs. |
-| **Market deals** ([TXT](play/Market-deals.txt)) | Market | Identify who has bargaining power and pick a strategy for Pip from the game’s practice options. |
-| **ICT news** ([TXT](play/ICT-news.txt)) | Castle | Restore missing headings. For an AI-written report, also find the supporting source line. |
-
-Try [Mixed-notes.txt](play/Mixed-notes.txt) to give three residents different problems from one page. Change the discount from 25% to 20% to change the correct fruit stall. At 50%, rounding leaves two plausible prices, so the market case drops out. [See the expected results](AGENT_COLLABORATION.md).
-
-Paste up to 15,000 characters or choose a TXT, Markdown or selectable-text PDF file up to 12 MB. PDFs may have up to 40 pages. Scans need text extraction first. For traditional review activities, turn off the story option and try [Field-trip.md](play/Field-trip.md).
-
-## What AI does
-
-**Offline** — Browser code extracts evidence, selects a supported activity and checks answers. The world, game mechanics and practice choices are authored. The separate [Five Forces activity](play/Market-notes.md) uses prepared situations.
-
-**Optional on-device mode** — On a compatible Mac with Node.js and a working Apple `/usr/bin/fm`, run `npm start` in the extracted folder and visit [Little Harbour locally](http://127.0.0.1:4178/adventure). Check **Play settings → Use Apple AI when available**. The option defaults to on for a new local-server session. The server can help select evidence and draft reports. Look at the preview to see which drafts passed. If a draft fails, that card keeps its local text.
-
-PDF text extraction runs in the browser. In local-server mode, selected text can reach the Mac model through the loopback server. Imported progress and evidence use session storage. Starter progress and preferences use local storage. Use the synthetic examples for demos.
-
-## Build and verify
-
-With a recent Node.js release and npm, run the following from the project root to rebuild the included game.
+On a compatible Mac with Node.js and a working Apple `/usr/bin/fm`, run this from the extracted repository root.
 
 ```sh
-npm install
-npm run build
-npm test
+node server.mjs --play
 ```
 
-The build bundles [Adventure](adventure/app.js) and the supplied PDF reader into `QuestMind-Adventure.html`. Tests cover game rules, navigation, note extraction and simulated model responses. Native ranking is opt-in for tests. Read the [architecture](ARCHITECTURE.md), [verification record](HANDOFF.md) and [human and AI contributions](AGENT_COLLABORATION.md).
+Open [Little Harbour on this Mac](http://127.0.0.1:4179/adventure). Check **Play settings → Use Apple AI when available**. Choose **Create My Adventure → Mixed notes → Preview missions**. Leave **Pick games to fit my notes** enabled. The same sample is available as [Harbour-studio.md](play/Harbour-studio.md). Stop the server with Ctrl+C when finished.
 
-The demo uses synthetic examples. We have not measured classroom learning gains or ADHD-related outcomes. Mobile viewport checks do not establish physical device compatibility.
+- **Definitions** — Open **How it works**. In our run, Apple AI chose **Label drawers**. The student matches a narrow waterway to *Strait*. The original term and clue stay paired whichever activity is chosen.
+- **Run the Post** — The model can choose among six written offers. The simulator sets the budget and demand. Compare the same layout with two ads and one free news item in the two runs below.
+- **Sort records** — The order in the notes is enough to check the task. The same holds for the unambiguous two-page science PDF above. Those cases ran entirely on local rules.
 
-## Screenshots
+| Offline · pier shops | Apple AI selection · festival sponsors |
+| --- | --- |
+| ![Two ads sold and five dollars left after printing](docs/screenshots/offpost-paper.jpg) | ![Only one ad sold and the edition fell ten dollars short](docs/screenshots/post-paper.jpg) |
+| Two buyers paid $70 against a $65 bill. | One buyer paid $35 against a $45 bill. Replacing the unsold ad with Pro tools earned $14 and covered the bill. |
 
-| Little Harbour Town Square | Full 12-location map |
-| :---: | :---: |
-| ![Town Square 3D world](docs/screenshots/02-town-square.png) | ![Full 12-location Little Harbour map](docs/screenshots/04-full-map.png) |
+These are observed runs with fictional amounts. Model choices can vary. Import the notes again in a fresh tab to compare with offline play. The preview identifies the choice actually used.
 
-| Quest Engine evidence preview (`Island signals`) | Three cases from one page (`Mixed-notes.txt` → Pip) |
-| :---: | :---: |
-| ![Importer preview showing literal source quotes](docs/screenshots/03-importer-evidence.png) | ![Mixed-notes preview showing Fern, Byte and Pip from one page](docs/screenshots/06-mixed-notes-pip.png) |
+## How it works
 
-<p align="center">
-  <img src="docs/screenshots/05-mobile-preview.png" alt="Mobile 390x844 preview showing Island signals and literal evidence quotes" width="280">
-  <br>
-  <em>Mobile emulation (390 × 844): Island signals preview with verbatim Page 1 quotes.</em>
-</p>
+1. [The importer](adventure/import-cases.js) extracts supported relationships and keeps source excerpts. PDF.js reads text in the browser. The optional [English sentence ranker](adventure/ai/rank.swift) uses Swift and an installed Apple Natural Language embedding to score candidate passages.
+2. [The router](adventure/gameplay-router.js) maps evidence to compatible activities. The [loopback service](server.mjs) can ask the on-device model to select evidence, choose a game or event, or draft short reports. The game validates responses and has local fallbacks. A draft can still be wrong. Compare it with the excerpt.
+3. Game code controls answers, simulation and [targeted practice](adventure/adaptive.js). The town, mechanics and art are authored. The meadow movie is a pre-rendered sequence for Grass → Grasshopper → Frog → Hawk. Other supported chains use an animated diagram.
 
-## Third-party notices
+**Input and privacy.** Paste up to 200,000 characters or select TXT, Markdown or a text-based PDF up to 12 MB and 40 PDF pages. Scanned pages need text extraction first. Only selected passages may become missions. Some notes yield no supported activity. Imported progress and evidence use browser session storage. Starter progress and preferences use local storage. In Mac mode, selected text can reach the local model via loopback. The game has no cloud AI dependency.
 
-The distribution includes [Three.js](play/three-LICENSE.txt) and [PDF.js](play/pdfjs-LICENSE.txt). Their licenses apply to those components.
+## Verify or rebuild
+
+The [release checks](VERIFICATION.md) separate 259 automated tests from live Apple AI and offline browser runs. We have not measured learning gains or ADHD-related outcomes.
+
+With recent Node.js, run `node --test tests/*.test.js greybox/layout.test.js` for the local suite. To rebuild from source, run `npm install` and then `npm run build`. The build replaces `QuestMind-Adventure.html` and embeds the game, PDF reader, music and meadow sequence.
+
+[Play guide](PLAYGUIDE.md) · [Architecture](ARCHITECTURE.md) · [Development history](HANDOFF.md) · [Human and AI contributions](AGENT_COLLABORATION.md)
+
+The project lead directed and playtested the game. Codex, DeepSeek Harness and Gemini assisted with implementation, testing, review and documentation. The project lead created the game music and ambience using Google Flow. The distribution includes [Three.js](play/three-LICENSE.txt) and [PDF.js](play/pdfjs-LICENSE.txt) under their respective licenses.

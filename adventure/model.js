@@ -42,6 +42,22 @@ class Mass {
     return obj
   }
 }
+// One reusable mesh in the Café close-up, independent of the town's food props.
+export function lunchTray(root){
+  const m=new Mass()
+  m.drum(0x178782,0,0,0,.36,.039,.31)
+  m.drum(white,0,.023,0,.328,.015)
+  m.drum(0xf6af4a,-.076,.106,0,.166,.15)
+  m.drum(0xd74644,-.076,.105,0,.17,.033)
+  m.drum(white,-.076,.186,0,.173,.048)
+  m.add(new T.SphereGeometry(.062,12,8),0xe64135,-.076,.244,0)
+  m.drum(0x6dbb4f,-.076,.299,0,.041,.017)
+  m.drum(0xfff1c2,.18,.11,0,.092,.158,.073)
+  m.drum(0x833b26,.18,.19,0,.076,.004)
+  m.add(new T.TorusGeometry(.045,.015,6,10),0xfff1c2,.274,.12,0)
+  return m.bake(root)
+}
+
 function landShape([x,z,w,d,r]){
   const s=new T.Shape(),X=w/2,Z=d/2
   s.moveTo(-X+r,-Z);s.lineTo(X-r,-Z);s.absarc(X-r,-Z+r,r,-Math.PI/2,0)

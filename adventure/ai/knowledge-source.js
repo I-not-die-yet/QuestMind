@@ -1,6 +1,17 @@
 // Numbered alternatives are not instructions to perform in order.
 export const choices=/\b(?:pick|choose|select|attempt|complete|try)\s+(?:any|one|two|three|either|\d+)\b|\b(?:any order|in no particular order|unordered|optional|options?|alternatives?|choices?|no fixed order)\b|任選|任选|擇一|選一|順序不限|不分先後|以下任一/i
 
+// Applied only to term/clue pairs. Imperatives are valid in ordered steps
+// and response rules. Do not discard the surrounding page of real facts.
+const task=/^(?:bring|find|ask|submit|hand in|look up|research(?! and )|write|explain|describe|compare|discuss|define|list(?! of )|draw|prepare|complete|read(?! only )|give an example|be ready to|remember to|get (?:one|a|an|the)|tell (?:me|us|the class)|you (?:must|should|need to))\s+|^(?:請|找出|查閱|交回|提交|寫出|試解釋|試比較|帶來)/i
+const dependent=/^(?:(?:this|that|these|those|its|their|such)\b|(?:the|a|an) (?:above|previous|following|same)\b|(?:the |an? )?(?:process|phenomenon|method|example|concept|change|thing|tool|result|action)$)|^(?:這個|該過程|此過程|上述|前述|這種|這些)/i
+export function studyPair(label,clue){
+  const name=label.normalize('NFKC').trim(),text=clue.normalize('NFKC').trim().replace(/[.。;；]$/,'').replace(/\s+/g,' ')
+  if(/^(?:each|every|this|that|these|those|its|their|our|your)\s|\b(?:recap|overview|homework|assignment|worksheet|summary|lets|enables|also|you|them|to)$/i.test(name))return false
+  if(/\bus$/.test(name)||/\b(?:lets?|enables?|allows?|helps?) (?:us|you|them|users?|students?)$/i.test(text))return false
+  return !dependent.test(text)&&!task.test(text.replace(/^(?:please|now|then|for homework[,:]?) /i,''))
+}
+
 // Reject obvious equivalent clues without changing the literal evidence.
 export function clueKey(text){
   return text.normalize('NFKC').toLowerCase()

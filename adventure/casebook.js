@@ -13,7 +13,7 @@ const plans={
 const modes={cafe:'receipts',market:'sale',bank:'ledger'}
 export function plan(m){
   if(m.id==='archive')return {id:m.id,title:archiveTrip(m.mode).title,topic:{
-    signal:'Respond to signals',kit:'Field equipment',wire:'News desk',order:'Record order',match:'Term matching',restore:'Missing words',audit:'Check the proofs',incident:'Apply a concept'
+    startup:'Business simulator',signal:'Respond to signals',kit:'Field equipment',wire:'News desk',order:'Record order',match:'Term matching',restore:'Missing words',audit:'Check the proofs',incident:'Apply a concept'
   }[m.mode],goal:m.objective}
   const [id,title,topic,goal]=plans[m.mode]||plans[modes[m.id]]
   return {id,title:m.title||title,topic,goal}

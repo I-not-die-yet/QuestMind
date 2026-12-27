@@ -1,3 +1,4 @@
+import {arrangeShelf} from './shelf.js'
 import {hintFor} from './ai/missions.js'
 import {archiveTrip} from './places.js'
 import {incidentFor} from './incidents.js'
@@ -72,28 +73,36 @@ export function placeCard(m,state,id){
   if(state.index===state.order.length&&state.missed.length)state.deck=shuffled(m.solution,state.deck)
   return {correct:true,complete:!currentCard(m,state)}
 }
-export const archiveEvidence=(m,label='Inspect the evidence')=>
-  `<details class="archive-pages"><summary>${label}</summary>${m.items.map(row=>
-    `<small>Page ${row.page}</small><blockquote>${escape(row.quote)}</blockquote>`).join('')}</details>`
+const draftLabel='AI practice draft'
+const draftText=row=>'<p class="draft-text"><b>'+draftLabel+'</b> · '+escape(row.report)+'</p>'
+// Keep the heading hidden until the student chooses it. The full quote is in My notes.
+const clue=row=>'<details class="source-clue"><summary>Compare with my notes · Page '+escape(row.page)+
+  '</summary><p>'+escape(row.target)+'</p></details>'
+export const archiveEvidence=(m,label='Inspect the evidence',sample='',compare=false)=>
+  `<details class="archive-pages"><summary>${label}</summary>${sample}${m.items.map(row=>
+    (compare&&row.origin==='generated'?draftText(row):'')+
+    `<small>Page ${escape(row.page)}</small><blockquote>${escape(row.quote)}</blockquote>`).join('')}</details>`
 
-export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,repeat,checkpoint,save}){
+export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,repeat,checkpoint,save,quick=false,cue}){
   const count=m.items.length,trip=archiveTrip(m.mode)
-  const match=m.mode==='match',printing=m.mode==='restore',audit=m.mode==='audit'
+  const startup=m.mode==='startup',match=m.mode==='match'||startup,printing=m.mode==='restore',audit=m.mode==='audit'
   const incident=m.mode==='incident',kit=m.mode==='kit',wire=m.mode==='wire',signal=m.mode==='signal'
   const heading=()=>{dialog.querySelector('.heading small').textContent='Reed · '+trip.end}
   if(!step){
     function speak(reply){
       const line=reply?'Nori · Where do I look first?':trip.call
-      const help=signal?'Cross the pier to New Island. Read the signal and choose the action that goes with it.':
+      const help=startup?'At the castle press, read what people will pay for today. Tap a tile to fill a space. Free news brings in readers, but it earns no money.':
+        signal?'Cross the pier to New Island. Read the signal and choose the action that goes with it.':
         kit?'Head west to the Academy. Read the crew’s request, then pack one instrument at a time.':
         wire?'Go east to the castle press. Match each message to a heading. If Reed asks for proof, find the line in your notes.':
         incident?'Follow the path south to Pip at the market. Read one report at a time and apply the idea that fits.':
         audit?'Head east to the castle press. Turn the heading wheel until the label fits, then stamp the proof.':
-        match?'Head west to the blue drawers beside the Academy. Pick a definition you know, then attach its label.':
+        match?'Go to the blue drawers beside the Academy. Read the description on a drawer, then choose the word it describes.':
         printing?'Follow the path east to the red press. Type the missing word or open the word bank.':
         'Look for a green lid and a gold lock. Take the records across the long pier to New Island.'
-      const next=signal?'Cross to New Island':incident?'Meet Pip at the market':match||kit?'Go to the Academy':printing||audit||wire?'Go to the castle press':'Find the dock chest'
-      show(trip.title,`<p>${line}</p><p>${reply?help:escape(m.objective)}</p>`+
+      const next=startup?'Run the newspaper':signal?'Cross to New Island':incident?'Meet Pip at the market':match||kit?'Go to the Academy':printing||audit||wire?'Go to the castle press':'Find the dock chest'
+      const itinerary=[trip.start,...(m.mode==='order'?['Dock chest']:[]),trip.end]
+      show(trip.title,`<div class="trip-path">${itinerary.join(' <span>→</span> ')}</div><p>${line}</p><p>${reply?help:escape(m.objective)}</p>`+
         btn('next',next)+(reply?'':btn('ask','Where do I look first?','secondary')),
         {next:advance,ask:()=>speak(true)},m.id)
       dialog.dataset.speaker=m.id
@@ -104,9 +113,10 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
     return speak(false)
   }
   if(step===1&&m.mode==='order'){
-    show('Inside the dock chest',`<p>Read the ${count} records, then carry them to the empty bookshelf on New Island.</p>
+    show('Inside the dock chest',`<p>Read these ${count} records. On New Island, swap them into ${m.objective.includes('step')?'step':'date'} order to refill the shelf.</p>
       <div class="archive-folio">${m.items.map(v=>`<blockquote>${escape(v.quote)}<small>Page ${v.page}</small></blockquote>`).join('')}</div>`+
       btn('next','Take the records to New Island'),{next:advance},m.id)
+    dialog.querySelector('.heading small').textContent='Reed · Harbour'
     return
   }
   const state=repeat?newDesk(m):(checkpoint.archiveDesk??=newDesk(m))
@@ -118,10 +128,10 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
     const report=incidentFor(card,alternate)
     const label=review?'Second look · '+(state.index-count+1)+' of '+state.missed.length:
       (report?'Report ':'Example ')+(state.index+1)+' of '+count
-    const origin=report?(card.origin==='generated'&&!alternate?'AI practice story':'Practice story'):'From your notes'
+    const origin=report?(card.origin==='generated'&&!alternate?draftLabel:'Practice story'):'From your notes'
     const slip='<div class="dispatch-slip"><small>'+label+' · '+origin+
       '</small><strong>'+escape(report?.text??card.target)+'</strong>'+
-      (m.story?'<details><summary>Check the original clue</summary><p>'+escape(card.target)+'</p></details>':'')+'</div>'
+      (m.story?clue(card):'')+'</div>'
     function panel(title,body,actions,happy=false){
       show(title,body+source(m),actions,'market',happy)
       dialog.className='study field-study archive-study incident'
@@ -140,6 +150,7 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
         const key='act'+i
         actions[key]=()=>{
           if(currentCard(m,state)!==card||!state.decision)return
+          cue?.(text===report.act?'correct':'retry')
           if(text!==report.act){
             if(!state.missed.includes(card.id))state.missed.push(card.id)
             persist()
@@ -148,7 +159,7 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
             tip.scrollIntoView({block:'nearest'})
             return
           }
-          panel('A plan for Pip','<div class="dispatch-slip"><small>Decision made</small><strong>'+
+          panel('A plan for Pip','<div class="dispatch-slip accepted"><small>✓ Decision made</small><strong>'+
             escape(report.act)+'</strong><p>'+escape(report.result)+'</p></div>'+
             btn('resolve',state.index+1===count+state.missed.length?'Finish the shift':'Read the next report'),{resolve:next},true)
         }
@@ -159,10 +170,18 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       return
     }
     const actions={}
-    const options=state.deck.map((id,i)=>{
+    // A lone definition cannot borrow unrelated terms from another case.
+    // Use words in this same clue as distractors, or keep recall if none fit.
+    const lone=quick&&printing&&count===1
+    const words=lone?[...new Set(card.target.match(/[\p{L}]{3,}/gu)||[])]
+      .filter(word=>clean(word)!==clean(card.label)).sort((a,b)=>b.length-a.length).slice(0,2):[]
+    const labels=words.length?shuffled([card.label,...words],[]):null
+    const recall=printing&&(!quick||lone&&!labels)
+    const options=(labels||state.deck).map((id,i)=>{
       const key='record'+i
       actions[key]=()=>{
         if(currentCard(m,state)!==card||state.decision)return
+        cue?.(id===card.id?'correct':'retry')
         if(id!==card.id){
           missed(m,state,card,id)
           persist()
@@ -195,14 +214,14 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
     const pickLine=reverse||supporting
     const position=review?'Second look · '+(state.index-count+1)+' of '+state.missed.length:
       (signal?'Signal ':kit?'Request ':'Report ')+(state.index+1)+' of '+count
-    const origin=reverse?'From your notes':generated?'AI practice story':kit?'Crew request':'Note excerpt'
+    const origin=reverse?'From your notes':generated?draftLabel:kit?'Crew request':'Note excerpt'
     const title=pickLine?(signal?'Which signal calls for this?':kit?'What does it measure?':'Which line supports it?'):
       signal?'Send a response':kit?'Pack the survey kit':'Pick the missing heading'
     const headline=reverse?card.label:card.report
     const report='<div class="dispatch-slip"><small>'+position+' · '+origin+'</small>'+
       '<strong>'+escape(headline)+'</strong>'+
       (supporting?'<p class="note-strip">Heading · '+escape(card.label)+'</p>':
-       generated&&!reverse?'<details><summary>Check the original clue</summary><p>'+escape(card.target)+'</p></details>':'')+'</div>'
+       generated&&!reverse?clue(card):'')+'</div>'
     const stamps='<div class="shipment" aria-label="Progress">'+state.order.map((id,i)=>
       '<span class="'+(i<state.index?'sent':id===card.id?'here':'')+'">'+(i<state.index?'✓':i+1)+'</span>').join('')+
       '<b>'+Math.min(count,state.index)+' / '+count+(signal?' sent':kit?' packed':' filed')+'</b></div>'
@@ -213,7 +232,8 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
     }
     if(state.confirmed){
       panel(signal?'Response sent':kit?'Ready for the ferry':'Cleared for print',
-        '<div class="dispatch-slip"><small>✓ '+escape(card.label)+' · Page '+card.page+'</small><strong>'+escape(card.quote)+'</strong></div>'+
+        '<div class="dispatch-slip accepted">'+(generated&&!reverse?draftText(card):'')+
+        '<small>✓ '+escape(card.label)+' · Page '+card.page+'</small><strong>'+escape(card.quote)+'</strong></div>'+
         btn('resolve',state.index+1===count+state.missed.length?(signal?'Review the log':kit?'Check the kit':'Check the edition'):'Next message'),
         {resolve:()=>{
           if(!state.confirmed||currentCard(m,state)!==card)return
@@ -234,6 +254,7 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       const key='record'+i
       actions[key]=()=>{
         if(currentCard(m,state)!==card||state.confirmed||supporting!==!!state.evidenceDeck)return
+        cue?.(id===card.id?'correct':'retry')
         if(id!==card.id){
           missed(m,state,card,id);persist();feedback();return
         }
@@ -251,7 +272,7 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       '<p role="status" id="tip"></p>',actions,false)
     if(state.wrong)feedback()
   }
-  function drawers(){
+  function drawers(confirmation){
     const actions={}
     const rows=state.order.map((id,i)=>{
       const row=byId(id)
@@ -265,18 +286,19 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       }
       return btn('drawer'+i,'<span>'+escape(row.target)+'</span><b aria-hidden="true">+</b>','drawer')
     }).join('')
-    show('The card catalogue',`<small role="status">${state.index} of ${count} labelled</small><p>Open any drawer, then choose its missing label.</p><div class="drawers">${rows}</div>`+source(m),actions,m.id)
+    show('The card catalogue',`<small role="status">${confirmation}${state.index} of ${count} labelled</small><p>Tap a description to open the drawer. Then choose the label that belongs on it.</p><div class="drawers">${rows}</div>`+source(m),actions,m.id)
     dialog.className='study archive-study'
     heading()
   }
-  function draw(){
+  function draw(confirmation=''){
     const card=currentCard(m,state)
+    if(startup&&!card)return finish()
     if(kit||wire||signal){
       if(card)return newsroom(card)
       const list=state.order.map(id=>'<li>✓ '+escape(byId(id).label)+'</li>').join('')
       const reviewed=state.missed.length?'<p>You checked '+state.missed.length+' again from the other direction.</p>':''
       show(signal?'All signals answered':kit?'Kit packed':'Edition ready','<ul class="manifest">'+list+'</ul>'+reviewed+
-        btn('finish',repeat?'Back to discoveries':trip.finish)+source(m),{finish},m.id,true)
+        btn('finish',repeat?'See result':trip.finish)+source(m),{finish},m.id,true)
       heading()
       return
     }
@@ -284,7 +306,7 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
     if(incident){
       const review=state.missed.length
       show('Shift complete','<p>All '+count+(incidentFor(m.items[0])?' reports solved.':' examples matched.')+(review?' You revisited '+review+' tricky '+(review===1?'concept':'concepts')+'.':'')+'</p>'+
-        btn('finish',repeat?'Back to discoveries':trip.finish)+source(m),{finish},'market',true)
+        btn('finish',repeat?'See result':trip.finish)+source(m),{finish},'market',true)
       return
     }
     if(!card){
@@ -292,31 +314,47 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       const detail=n?'You revisited '+n+' tricky '+(n===1?'record':'records')+' and placed every one.':'Every record is in place.'
       const proof=printing||audit?'<div class="proof-sheet">'+m.items.map(v=>audit?
         '<p><b>✓ '+escape(v.label)+'</b><br>'+escape(v.target)+'</p>':'<p>'+escape(v.quote)+'</p>').join('')+'</div>':''
-      show(match?'Every drawer labelled':printing||audit?'Ready to print':'All records restored',`<p>${detail}</p>`+proof+btn('finish',repeat?'Back to discoveries':trip.finish)+source(m),
-        {finish},m.id)
+      show(match?'Every drawer labelled':printing||audit?'Ready to print':'All records restored',`<p class="accepted" role="status">✓ ${detail}</p>`+proof+btn('finish',repeat?'See result':trip.finish)+source(m),
+        {finish},m.id,true)
       heading()
       return
     }
     const review=state.index>=count
-    if(match&&!review&&!state.drawer&&!state.wrong)return drawers()
-    const unit=audit?'Proof':printing?'Line':match?'Drawer':'Record'
+    if(!quick&&m.mode==='order'&&!review){
+      arrangeShelf(m,state,{show,dialog,btn,source,escape,persist,place:id=>placeCard(m,state,id),draw,cue})
+      heading()
+      return
+    }
+    if(!quick&&match&&!review&&!state.drawer&&!state.wrong)return drawers(confirmation)
+    const unit=startup?'Model':audit?'Proof':printing?'Line':match?'Drawer':'Record'
     const progress=review?'Second look · '+(state.index-count+1)+' of '+state.missed.length:unit+' '+(state.index+1)+' of '+count
     const question=m.mode==='order'?(m.objective.includes('step')?'Step ':'Year ')+card.target:card.target
-    const prompt=m.mode==='order'?'Which record goes here?':m.mode==='match'?'Which term fits this definition?':'What belongs in the gap?'
+    const prompt=audit?'Which heading fits this evidence?':m.mode==='order'?'Which record goes here?':match&&!quick?'Which label belongs on this drawer?':match?'Which term fits this definition?':'What belongs in the gap?'
     const actions={}
     function respond(result){
       if(!result)return
+      cue?.(result.correct?'correct':'retry')
       persist()
-      if(result.correct)return draw()
+      if(result.correct){
+        const verb=quick?'Correct':audit?'Stamped':printing?'Repaired':match?'Label attached':'Filed'
+        return draw('<span class="accepted seal">✓ '+verb+'</span>')
+      }
       feedback(result.hint)
     }
-    const options=state.deck.map((id,i)=>{
+    // A lone definition cannot borrow unrelated terms from another case.
+    // Use words in this same clue as distractors, or keep recall if none fit.
+    const lone=quick&&printing&&count===1
+    const words=lone?[...new Set(card.target.match(/[\p{L}]{3,}/gu)||[])]
+      .filter(word=>clean(word)!==clean(card.label)).sort((a,b)=>b.length-a.length).slice(0,2):[]
+    const labels=words.length?shuffled([card.label,...words],[]):null
+    const recall=printing&&(!quick||lone&&!labels)
+    const options=(labels||state.deck).map((id,i)=>{
       const key='record'+i
       actions[key]=()=>{
         if(currentCard(m,state)!==card)return
-        respond(placeCard(m,state,id))
+        respond(labels?typeWord(m,state,id):placeCard(m,state,id))
       }
-      return btn(key,escape(byId(id).label),'token')
+      return btn(key,escape(labels?id:byId(id).label),'token')
     }).join('')
     function feedback(message){
       if(match&&!review){
@@ -332,7 +370,7 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       }
       tip.parentElement.scrollIntoView({block:'nearest'})
     }
-    if(audit){
+    if(audit&&!quick){
       // A draft heading may already be right. Turning the wheel costs nothing.
       state.proof??=state.index%count
       const selected=()=>state.deck[state.proof]
@@ -346,7 +384,7 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
         <div class="print-wheel">${btn('prevLabel','‹','wheel-button')}
         <b id="draft-label" aria-live="polite">${escape(byId(selected()).label)}</b>
         ${btn('nextLabel','›','wheel-button')}</div><p>${escape(card.target)}</p></div>`
-      show(archiveMode(m),`<small role="status">${progress}</small><p>Turn the arrows to change the heading. Stamp it when it fits.</p>`+
+      show(startup?'How is it funded?':archiveMode(m),`<small role="status">${confirmation}${progress}</small><p>Turn the arrows to change the heading. Stamp it when it fits.</p>`+
         slip+btn('stamp','Stamp this proof')+
         '<div role="status"><p id="tip"></p><blockquote class="archive-proof" hidden></blockquote></div>'+source(m),
         {prevLabel:()=>turn(-1),nextLabel:()=>turn(1),stamp:()=>{
@@ -364,16 +402,16 @@ export function archiveEncounter(m,step,{show,btn,source,dialog,advance,finish,r
       `<li><b>${escape(v.target)}</b> ${escape(v.label)}</li>`).join('')}</ol>`:''
     const previous=state.index>0&&!strip?item(m,state.index<=count?state.order[state.index-1]:state.missed[state.index-count-1]):null
     const tiles=`<div class="archive-options">${options}</div>`
-    const controls=printing?`<form class="answer"><input type="text" aria-labelledby="archive-clue" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Missing word or phrase" required><button class="primary">Check</button></form>
+    const controls=recall?`<form class="answer"><input type="text" aria-labelledby="archive-clue" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Missing word or phrase" required><button class="primary">Check</button></form>
       <details class="word-bank"><summary>Use the word bank</summary>${tiles}</details>`:tiles
-    const back=match&&!review&&!state.wrong?btn('back','Choose another drawer','secondary'):''
+    const back=!quick&&match&&!review&&!state.wrong?btn('back','Choose another drawer','secondary'):''
     if(back)actions.back=()=>{delete state.drawer;persist();draw()}
-    show(archiveMode(m),`<small role="status">${previous&&previous.id!==card.id?'Filed · '+escape(previous.label)+'<br>':''}${progress}</small>
+    show(startup?'How is it funded?':archiveMode(m),`<small role="status">${confirmation||(previous&&previous.id!==card.id?'Filed · '+escape(previous.label)+'<br>':'')}${progress}</small>
       ${strip}<div class="record-prompt" id="archive-clue"><small>${review?'Try this clue again. ':''}${prompt}</small><strong>${escape(question)}</strong></div>
       ${controls}<div role="status"><p id="tip"></p><blockquote class="archive-proof" hidden></blockquote></div>${back}${source(m)}`,actions,m.id)
     dialog.className='study field-study archive-study '+m.mode
     heading()
-    if(printing){
+    if(recall){
       const form=dialog.querySelector('form')
       form.onsubmit=e=>{
         e.preventDefault()

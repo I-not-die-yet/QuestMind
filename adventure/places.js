@@ -18,14 +18,14 @@ export function stock(m){
   })
 }
 export const trails={
-  cafe:[stop('Meet Milo',-18.25,-.76,-1.28,1),stop('Read the old menu',-21.15,-1.54,1.07,1.25),stop('Check the receipt',-15.98,-.85,-.81,1.3),stop('Fix the price board',-17.14,-1.41,-2.35,1.56)],
+  cafe:[stop('Meet Milo',-18.25,-.76,-1.28,1),stop('Read the old menu',-21.15,-1.54,1.07,1.25),stop('Check the receipt',-15.98,-.85,-.81,1.3),stop('Run the till',-17.14,-1.41,-2.35,1.56)],
   market:[stop('Meet Pip',1.36,11.91,-1.2,0),stop('Find the basket',3.85,10.88,0,1),stop('Set the sale price',1.36,11.91,-1.2,0)],
-  bank:[stop('Meet Finn',18.45,-.76,-1.24,1.11),stop('Read the ledger',21.32,-1.11,-.94,1.22),stop('Balance the account',19.86,-1.07,-2.53,1.58)]
+  bank:[stop('Meet Finn',18.45,-.76,-1.24,1.11),stop('Read the ledger',21.32,-1.11,-.94,1.22),stop('Run the Money Machine',19.86,-1.07,-2.53,1.58)]
 }
 export const fieldTrails={
   forest:[stop('Meet Fern',-.85,-38.65),stop('Inspect the west post',-4.35,-40.6),stop('Read the east post',3.8,-40.95),stop('Repair the forest trail',-.35,-41.2)],
   academy:[stop('Meet Byte',-18,-20.8),stop('Run the power test',-14.5,-20.8),stop('Rescue the delivery',18,10.05,0,1.55)],
-  archive:[stop('Meet Reed',-1.82,20.35),stop('Open the dock chest',-4.55,24.65,0,1.18),stop('Restore the archive',3.56,37.12,0,1.45)]
+  archive:[stop('Meet Reed',-1.82,20.35),stop('Open the dock chest',-4.55,24.65,0,1.18),stop('Sort the bookshelf',3.56,37.12,0,1.45)]
 }
 export const routes={...trails,...fieldTrails}
 // One travelling archivist and one save ID. The relationship in the notes
@@ -40,6 +40,10 @@ const trips={
     areas:['bridge','academy'],trail:[bridge,stop('Pack the survey kit',-21.4,-20.72,1.17,1.36)],
     call:'The ferry is waiting for its survey kit!',finish:'Send the kit',
     result:'The crew can finish the survey. Reed has restocked the Academy drawers.'},
+  startup:{title:'Save the Harbour Post',scene:'press',start:'High Bridge',end:'Castle',
+    areas:['bridge','castle'],trail:[bridge,stop('Run the newspaper',21.35,-20.7,-1.17,1.36)],
+    call:'Nori, will you edit the Harbour Post today? Our readers get the paper for free, but we still have to pay the printer.',finish:'Check the edition',
+    result:'You matched the funding models behind the free paper.'},
   wire:{title:'Hold the press',scene:'press',start:'High Bridge',end:'Castle',
     areas:['bridge','castle'],trail:[bridge,stop('Repair the reports',21.35,-20.7,-1.17,1.36)],
     call:'The Gazette lost the headings on today’s reports!',finish:'Print the Gazette',
@@ -54,7 +58,7 @@ const trips={
     result:'The shelf is full and the lamp is lit. Reed can lend the records again!'},
   match:{title:'The lost labels',scene:'catalogue',start:'High Bridge',end:'Academy',
     areas:['bridge','academy'],trail:[bridge,stop('Label the drawers',-21.4,-20.72,1.17,1.36)],
-    call:'The Academy lost its drawer labels!',finish:'Open the catalogue',
+    call:'Nori, the labels fell off the Academy drawers. Students can still read the descriptions, but they need your help to find the right cards.',finish:'Open the catalogue',
     result:'The Academy drawers have their labels back. Students can find their cards again!'},
   restore:{title:'The missing ink',scene:'press',start:'High Bridge',end:'Castle',
     areas:['bridge','castle'],trail:[bridge,stop('Repair the manuscript',21.35,-20.7,-1.17,1.36)],

@@ -1,0 +1,72 @@
+
+/* The press has three removable spaces and one print action. */
+dialog.post-game{
+  width:min(524px,96vw);max-height:96dvh;padding:16px 19px 10px;
+  border:3px solid #f5cd80;background:#fff8e3;box-shadow:0 5px #af7046,0 18px 68px #0b282566
+}
+.post-game .heading{margin-bottom:10px}
+.post-game .face{width:46px;height:46px}
+.post-game .heading h2{font-size:22px}
+.newsroom{background:#fffdf1;border:2px solid #315356;border-radius:17px;overflow:hidden;box-shadow:0 3px #c2ad84}
+.post-title{display:grid;place-items:center;position:relative;height:66px;overflow:hidden}
+svg.post-sea{width:100%;height:100%;position:absolute;inset:0;stroke:none}
+.post-title strong{position:relative;border-radius:20px;padding:4px 16px;background:#193e49;color:#fff9dc;font-size:17px;box-shadow:0 2px #0c3c45}
+.post-stat{display:grid;grid-template-columns:1fr 1.3fr 1fr;background:#214854;color:#ffdf85;text-align:center;padding:8px 0;line-height:1.25}
+.post-stat small{color:#f5f7df;font-size:12px}
+.post-stat b{font-size:19px}
+.post-stat>div+div{border-left:1px solid #538381}
+.post-stat .danger{color:#ffbaa3}
+.post-brief{margin:12px 15px 5px;font-size:17px;line-height:1.32;font-weight:690;min-height:2.64em}
+.post-rate{font-size:14px;font-weight:740;color:#905324;margin:0 15px 10px}
+.post-tools,.post-slots{display:grid;gap:8px}
+.post-slots{grid-template-columns:repeat(3,1fr);padding:11px 12px 13px;border-top:2px dashed #e8d8b6}
+.post-tools{grid-auto-flow:column;grid-auto-columns:1fr}
+.post-slots>* ,.post-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:6px 2px;border-radius:12px;line-height:1.2;font-size:14px;min-width:0;gap:3px;background:var(--tone);border:2px solid #314b49}
+.post-tools button{min-height:93px;box-shadow:0 3px #314b49}
+.post-tools button:disabled{opacity:.53}
+.post-tools small{font-size:12px;color:#274c51}
+.post-game .ads{--tone:#ffdd95}.post-game .pro{--tone:#c9e4ff}.post-game .shop{--tone:#ffccb3}.post-game .news{--tone:#b3efd5}
+.post-slots>*{min-height:71px;border-color:#234b5452}
+.post-slots .space{border:2px dashed #b7ab8e;background:#f6f0db;font-size:20px;font-weight:800;color:#78634e}
+.post-slots i{font-style:normal;position:absolute;right:6px;top:0;font-size:18px}
+.post-slots svg,.post-tools svg{width:36px;height:36px;stroke:#253f49}
+.post-slots em{font-style:normal;font-weight:850;color:#174e49}
+.post-help{text-align:center;font-size:14px;margin:11px 0 9px;font-weight:720}
+.post-game .archive-pages{margin:8px 0 0}
+.post-game summary{font-size:13px;text-align:center;min-height:36px}
+.post-report{background:#ffebc8;border-radius:13px;padding:10px 14px;margin:12px 0 0;font-size:15px}
+.post-report p{margin:2px 0 0;line-height:1.3}
+.post-report + [data-do=print]{scroll-margin-block-end:10px}
+.shipped+.post-report{background:#c7f1d9}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.calm) .post-slots button{animation:place-ink .24s ease-out}
+  body:not(.calm) .post-slots em{animation:place-ink .35s ease-out both}
+  body:not(.calm) .post-slots span:nth-child(2) em{animation-delay:.12s}
+  body:not(.calm) .post-slots span:nth-child(3) em{animation-delay:.24s}
+  body:not(.calm) .shipped .post-boat{animation:post-sail 3s ease-out forwards}
+  body:not(.calm) .post-report{animation:place-ink .38s ease-out}
+}
+@keyframes post-sail{to{transform:translateX(258px)}}
+@keyframes place-ink{from{opacity:.2;transform:translateY(-9px) rotate(-4deg)}}
+@media(max-width:480px),(max-height:710px){
+  dialog.post-game{padding:10px 11px 6px;border-radius:20px}
+  .post-game .heading h2{font-size:18px}
+  .post-game .heading{margin-bottom:8px}
+  .post-title{height:50px}
+  .post-brief{margin:9px 10px 4px;font-size:15px}
+  .post-rate{font-size:13px;margin:0 10px 9px}
+  .post-slots{padding:8px}
+  .post-tools,.post-slots{gap:5px}
+  .post-tools button,.post-slots>*{font-size:12px;padding:4px 1px}
+  .post-tools small,.post-stat small{font-size:11px}
+  .post-tools button{min-height:80px}
+  .post-stat b{font-size:16px}
+  .post-help{font-size:13px}
+  .post-slots svg,.post-tools svg{width:30px;height:30px}
+}
+@media(max-width:359px){
+  .post-game .heading .face{display:none}
+  .post-tools{grid-template-rows:repeat(2,1fr)}
+  .post-tools button{min-height:54px;display:grid;grid-template-columns:auto auto}
+  .post-tools svg{grid-row:span 2}
+}

@@ -268,7 +268,7 @@ export function actor(id) {
     ball('#f67b75',0,-.019,.013,.029,.018,.008);
   });
   // A short greeting and two phrases. The listener nods in the pauses.
-  root.userData.tick = (t, walking = false, happy = false, speaking = null, listening = false, inspect = 0) => {
+  root.userData.tick = (t, walking = false, happy = false, speaking = null, listening = false, inspect = 0, carry = 0) => {
     const step = walking ? Math.sin(13*t) : 0;
     const breath = Math.sin(t*2.6 + phase);
     const jump = happy ? .105 * Math.abs(Math.sin(7*t)) : 0;
@@ -312,6 +312,10 @@ export function actor(id) {
         const wave = Math.min(1,age*4,Math.max(0,(1.65-age)*2.6));
         arms[i].rotation.z += s*wave*((penguin ? .95 : 1.44)+.29*Math.sin(11*age));
         arms[i].rotation.x -= wave*.62;
+      }
+      if (carry) {
+        arms[i].rotation.x += (-1.52-arms[i].rotation.x)*carry;
+        arms[i].rotation.z *= 1-carry;
       }
     }
   };

@@ -105,12 +105,14 @@ export function fieldArt(scene,m){
   scene.add(restored)
   restored.position.set(ax,0,az)
   m.drum(0xffef88,0,2.81,0,.19,.38,.19,8)
+  const lantern=m.bake(restored,false)
+  const volumes=[]
   for(let i=0;i<12;i++){
     const x=(i%6-2.5)*.293,y=i<6?.32:1.27,h=.55+.074*(i%4)
     m.box([teal,0xe65b48,amber,0x6886d9,0x65c7c5][i%5],x,y+h/2,.04,.27,h,.52,.035)
     for(const offset of [.11,h-.1])m.box(cream,x,y+offset,.302,.202,.045,.015)
+    if(i%3===2)volumes.push(m.bake(restored))
   }
-  m.bake(restored)
 
   // The Academy catalogue and castle press face the same public paths
   // as their interaction points. Only the finished work is animated.
@@ -145,6 +147,15 @@ export function fieldArt(scene,m){
     m.box(teal,x,y+.075,.455,.2,.027,.013,0)
   }
   const labels=m.bake(cabinet,false)
+  const references=[red,teal,blue].map((c,i)=>{
+    const h=.62+.1*i
+    m.box(c,0,h/2,0,.23,h,.54,.028)
+    m.box(cream,0,h,.01,.167,.02,.437,.008)
+    for(const y of [.13,h-.12])m.box(amber,0,y,.27,.19,.04,.015,0)
+    const book=m.bake(cabinet)
+    book.position.set(.27+i*.242,1.675,0)
+    return book
+  })
 
   const press=station('restore')
   for(const s of [-1,1]){
@@ -169,6 +180,14 @@ export function fieldArt(scene,m){
   ball(red,.29,.28,.483,.12,.12,.027)
   ball(amber,.29,.28,.512,.054,.054,.014)
   const proof=m.bake(press,false)
+  // One folded edition, shared by the three copies that slide off the press.
+  m.box(cream,0,0,0,.93,.112,.72,.026)
+  m.box(teal,0,.059,-.22,.76,.012,.109,0)
+  m.box(red,-.222,.059,.084,.3,.012,.283,0)
+  for(let i=0;i<3;i++)m.box(ink,.167,.059,-.022+i*.102,.39,.012,.037,0)
+  const edition=m.bake(press)
+  const copies=[edition,edition.clone(),edition.clone()]
+  press.add(copies[1],copies[2])
 
   const meadow=new T.Group(),delivery=new T.Group()
   scene.add(meadow,delivery)
@@ -216,18 +235,38 @@ export function fieldArt(scene,m){
     const labelAge=restoredAge(cabinet.name,stars,key,age)
     labels.visible=labelAge>=0
     if(labels.visible)labels.position.y=.14*(1-ease(labelAge,0,.45))
+    for(let i=0;i<references.length;i++){
+      const book=references[i],u=ease(labelAge,.14+i*.17,.64+i*.17)
+      book.visible=u>0
+      if(book.visible){
+        book.scale.y=u
+        book.position.y=1.675+.25*sin(PI*u)
+      }
+    }
     const printAge=restoredAge(press.name,stars,key,age)
     proof.visible=printAge>=0
     if(proof.visible){
       proof.scale.y=ease(printAge,0,.77)
       proof.position.y=.82*(1-proof.scale.y)
     }
+    for(let i=0;i<copies.length;i++){
+      const paper=copies[i],u=ease(printAge,.16+i*.24,.89+i*.24)
+      paper.visible=u>0
+      if(!paper.visible)continue
+      const arc=sin(PI*u)
+      paper.position.set(1.49*u,.89*(1-u)+(.065+i*.114)*u+arc*.52,.24+.32*u+.72*arc)
+      paper.rotation.set(.36*arc,(i-1)*.07*u,-.28*arc)
+    }
     const archiveAge=restoredAge('archive',stars,key,age)
     restored.visible=archiveAge>=0
     if(restored.visible){
-      const appear=ease(archiveAge,0,.78)
-      restored.scale.setScalar(.22+.78*appear)
-      restored.position.y=(1-appear)*1.3
+      for(let i=0;i<volumes.length;i++){
+        const u=ease(archiveAge,i*.17,i*.17+.56)
+        volumes[i].visible=u>0
+        volumes[i].position.z=(1-u)*1.23
+        volumes[i].position.y=sin(PI*u)*.1
+      }
+      lantern.visible=archiveAge>=.92
     }
     const forestAge=restoredAge('forest',stars,key,age)
     meadow.visible=forestAge>=0

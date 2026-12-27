@@ -4,9 +4,9 @@
 
 ## Try the handoff in the game
 
-1. Open [QuestMind Adventure](QuestMind-Adventure.html) in a fresh tab. Choose **Create My Adventure**, select [Mixed-notes.txt](play/Mixed-notes.txt) and click **Create my cases**.
-2. Check the three residents. Fern has a food chain, Byte has a storage problem and Pip has a receipt. Select Pip and open **Inspect the evidence**. Page 1 should say “Paid $60 after a 25% discount.”
-3. Choose **Meet Pip first**. Press **F** to follow the objective. At the market, find the original price and explain how to recover it.
+1. Open [QuestMind Adventure](QuestMind-Adventure.html) in a fresh tab. Choose **Create My Adventure**, select [Mixed-notes.txt](play/Mixed-notes.txt) and click **Preview missions**.
+2. Check the three residents. Fern has a food chain, Byte has a storage problem and Pip has a receipt. Select Pip and open **View source lines**. Page 1 should say “Paid $60 after a 25% discount.”
+3. Start Pip’s mission in **Adventure**. Press **F** to follow the objective. At the market, find the original price and explain how to recover it.
 4. In a new tab, paste the same notes with only the discount changed. Check the other two residents again.
 
 | Discount in the last line | Expected result at the market | Reason |
@@ -51,6 +51,6 @@ The [three tests](tests/mixed-notes.test.js) compare current module entry points
 
 The original mixed-page check used HTML with SHA-256 `61570eb1d0e42469a0a6bf32af68e8251eccbfcc759f9df3bdb2295089ca9d38`. Its embedded JavaScript matched an in-memory rebuild. See [the latest checkpoint](HANDOFF.md) for the integrated archive build, separate local model checks and unverified browser behaviour. These checks do not measure student outcomes.
 
-## Short disclosure for Devpost
+## Earlier disclosure draft
 
 > We used Codex, DeepSeek Harness, and Gemini during development. DeepSeek Harness built evidence extractors and an independent review. Codex integrated and refined the extractors, built the playable missions, and tested the game. Gemini contributed frozen synthetic holdout notes, expected outcomes, a read-only QA review, and docs/submission drafts. At play time, optional on-device Apple AI (local Mac server only) can select passages, classify maths reasoning, draft fictional reports, or add radio call signs before unchanged signal events. Game code checks drafts against the notes and uses local answer keys. Offline play uses excerpts and authored practice scenes. No external cloud AI APIs or student outcome datasets were used; learning benefits remain unverified.

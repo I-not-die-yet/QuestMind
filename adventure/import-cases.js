@@ -27,7 +27,7 @@ function maskEvidence(page,ranges){
   return parts.join('')+page.slice(cursor)
 }
 
-export async function prepareAdventure(pages,{ask,askField,askMission,askStory,storyCases=!!askStory,rank,onStage}={}){
+export async function prepareAdventure(pages,{ask,askField,askMission,askStory,askRoute,storyCases=!!(askStory||askRoute),rank,onStage}={}){
   const source=Array.isArray(pages)?pages.slice(0,81):[]
   const ranges=[]
   // The local server handles one model call at a time. Keep the evidence
@@ -47,7 +47,14 @@ export async function prepareAdventure(pages,{ask,askField,askMission,askStory,s
   const archive=records.missions.length?validateMission(records.missions[0],source):null
   const lessons=await lectureCases(source,archive,{ask:archive?undefined:askMission,rank:archive?undefined:rank,prosePages:field.length?remaining:source,
     onStage:()=>onStage?.('lecture')})
-  if(storyCases)lessons.list=await buildStory(lessons.list,source,{askStory,onStage},lessons.warnings)
+  // The two source lines are for this review only, not the saved game warnings.
+  let ruleReview
+  function onRuleReview(rows,conflict){
+    const reason=conflict?'These rules may describe the same event. I skipped this group. Keep one action per event and try again.':
+      'Check these two rules. The second was on its own and was left out.'
+    ruleReview=[reason,...rows.map(r=>`Page ${r.page}: ${r.quote}`)].join('\n')
+  }
+  if(storyCases)lessons.list=await buildStory(lessons.list,source,{askStory,askRoute,onStage,onRuleReview},lessons.warnings)
   // A falling production cost in a lecture is not evidence of a shop discount.
   const supported=m=>!m.practiceNumbers||m.id!=='market'||/discount|coupon|sale price|%|\boff\b|折|優惠|減價/i.test(m.quote)
   if(maths.missions.some(m=>!supported(m)))maths.warnings=maths.warnings.filter(w=>!w.includes('the market'))
@@ -55,7 +62,7 @@ export async function prepareAdventure(pages,{ask,askField,askMission,askStory,s
   if(!field.length&&!lessons.list.length){
     if(!maths.missions.length&&records.warnings.length)maths.warnings.unshift(...records.warnings)
     maths.warnings.push(...lessons.warnings)
-    return maths
+    return {...maths,ruleReview}
   }
   const cited=m=>source[m.page-1]?.includes(m.quote)
   const verified=maths.missions.filter(cited)
@@ -64,5 +71,5 @@ export async function prepareAdventure(pages,{ask,askField,askMission,askStory,s
   const details=[...(field.length?result.warnings:[]),...warnings.map(w=>lessons.list.length&&/^Skipped page .*unsafe/.test(w)?
     'The maths check skipped a page with unsupported text. Other activities use separately checked excerpts.':w),
     ...(archive?records.warnings:[]),...lessons.warnings]
-  return {missions:[...field,...verified,...lessons.list],warnings:[...new Set(details)]}
+  return {missions:[...field,...verified,...lessons.list],warnings:[...new Set(details)],ruleReview}
 }

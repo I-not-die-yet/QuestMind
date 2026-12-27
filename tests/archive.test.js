@@ -166,7 +166,8 @@ test('Reed’s dialogue, route-specific tasks, error feedback and finish work ac
     const checkpoint={},nodes={}
     const dialog={dataset:{},querySelector:key=>nodes[key]??={parentElement:{scrollIntoView(){}}}}
     const play=()=>archiveEncounter(m,step,{
-      dialog,checkpoint,show:(title,body,actions)=>{view={title,body,actions}},
+      // Exercise the individual year prompts in ABC. Adventure uses the shelf.
+      dialog,checkpoint,quick:m.mode==='order'&&step===2,show:(title,body,actions)=>{view={title,body,actions}},
       btn:(key,text)=>'['+key+']'+text,source:archiveEvidence,
       advance:()=>{step++;play()},save:()=>{},finish:()=>finished++
     })
@@ -207,4 +208,43 @@ test('Reed’s dialogue, route-specific tasks, error feedback and finish work ac
     view.actions.finish()
     assert.equal(finished,1)
   }
+})
+
+test('The bookshelf keeps swaps across ABC and saves, locks a correct prefix and reviews a miss once',async()=>{
+  const m=await one([dates])
+  const [a,b,c]=m.solution
+  let checkpoint={archiveDesk:{...newDesk(m),deck:[c,a,b]}},view,stored
+  const nodes={},dialog={dataset:{},querySelector:key=>nodes[key]??={
+    classList:{add(){}},focus(){},scrollIntoView(){},querySelectorAll:()=>[]
+  }}
+  const play=quick=>archiveEncounter(m,2,{
+    dialog,checkpoint,quick,show:(title,body,actions)=>{view={title,body,actions}},
+    btn:(key,text)=>'['+key+']'+text,source:archiveEvidence,
+    save:()=>{stored=JSON.stringify(checkpoint)},finish(){},advance(){}
+  })
+  play(false)
+  assert.match(view.title,/timeline/)
+  view.actions.swap0()
+  view.actions.swap1()
+  checkpoint=JSON.parse(stored)
+  assert.deepEqual(checkpoint.archiveDesk.shelf,[a,c,b])
+  assert.ok(!stored.includes('Pier'))
+  play(true)
+  assert.ok(view.actions.record0)
+  play(false)
+  view.actions.check()
+  assert.equal(checkpoint.archiveDesk.index,1)
+  assert.equal(view.actions.swap0,undefined)
+  assert.match(nodes['#tip'].textContent,/locked in/)
+  view.actions.check()
+  assert.equal(nodes['.archive-proof'].textContent,currentCard(m,checkpoint.archiveDesk).quote)
+  assert.deepEqual(checkpoint.archiveDesk.missed,[b])
+  view.actions.swap1()
+  view.actions.swap2()
+  view.actions.check()
+  assert.equal(checkpoint.archiveDesk.shelf,undefined)
+  assert.match(view.body,/Second look/)
+  view.actions['record'+checkpoint.archiveDesk.deck.indexOf(b)]()
+  assert.ok(view.actions.finish)
+  assert.equal(checkpoint.archiveDesk.index,4)
 })

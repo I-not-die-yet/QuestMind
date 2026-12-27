@@ -8,8 +8,8 @@ export function briefing(m){
   const {id,base,rise,cut}=m
   if(id==='market')return `Nori, the festival fruit order has lost its label! Find the basket marked <b>${money(base)}</b>. Then we can use the ${cut}% coupon.`
   if(id==='bank')return 'Nori, we saved up for the festival lights. My ledger shows the same interest payment twice. Can you check the balance?'
-  const difference=cents(base)-cents(calculate(m).total)
-  if(rise===cut&&difference>0)return `Nori, I raised the lunch price by <b>${rise}%</b>, then took <b>${cut}%</b> off. Why am I short <b>${money(difference/100)}</b>? My old menu is outside.`
+  const difference=cents(calculate(m,'original').total)-cents(calculate(m).total)
+  if(rise===cut&&difference>0)return `Nori, I raised the lunch price by <b>${rise}%</b>. A guest used a <b>${cut}%</b> coupon, but I charged them <b>${money(difference/100)}</b> too much. Can you check my receipt? My old menu is outside.`
   return 'Nori, two receipts for the same festival lunch show different prices! Did I use the wrong discount? My old menu is outside.'
 }
 

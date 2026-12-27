@@ -4,7 +4,7 @@ import {existsSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
-const port = 4178
+const port = process.argv.includes('--play') ? 4179 : 4178
 const address = '127.0.0.1:' + port
 const base = new URL('./play/',import.meta.url)
 const model = '/usr/bin/fm'
@@ -17,7 +17,7 @@ const files = {'pdf.min.mjs':'text/javascript','pdf.worker.min.mjs':'text/javasc
 const server = http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'")
+  res.setHeader('Content-Security-Policy',"default-src 'self'; media-src 'self' data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'")
   res.setHeader('X-Content-Type-Options','nosniff')
   function send(status,body='',type='text/plain'){
     if(!res.writableEnded) res.writeHead(status,{'Content-Type':type}).end(body)
@@ -77,5 +77,5 @@ const server = http.createServer(async(req,res)=>{
   }catch{send(400)}
 })
 server.requestTimeout=15000
-server.on('error',err=>{console.error(err.code==='EADDRINUSE'?'Port 4178 is in use. If QuestMind is running, visit http://'+address+'/adventure':'Could not start QuestMind.');process.exitCode=1})
+server.on('error',err=>{console.error(err.code==='EADDRINUSE'?'Port '+port+' is in use. If QuestMind is running, visit http://'+address+'/adventure':'Could not start QuestMind.');process.exitCode=1})
 server.listen(port,'127.0.0.1',()=>console.log('QuestMind is ready at http://'+address+'/adventure  |  Ctrl+C to stop'))

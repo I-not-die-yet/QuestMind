@@ -43,6 +43,50 @@ test('The notes change the destination, task, prompt and source evidence',async(
   assert.doesNotMatch(JSON.stringify(update),/pier lamps/)
 })
 
+const observatory='If the Veyra coil hums, lower the glass shield. When the Orlin lens dims, light the copper lamp. If the Surna dial spins, lock the west hatch.'
+
+test('A disputed signal is explained and never graded, even across a paragraph or page break',async()=>{
+  for(const condition of ['grows dim','gets dim','dims']){
+    const extra=`If the Orlin lens ${condition}, keep the copper lamp off.`
+    for(const pages of [[observatory+'\n\n'+extra],[extra,observatory],[observatory+' '+extra]]){
+      let calls=0
+      const result=await prepare(pages,{askStory:()=>{calls++}})
+      assert.equal(result.missions.length,0)
+      assert.equal(calls,0)
+      assert.match(result.ruleReview,/light the copper lamp/)
+      assert.ok(result.ruleReview.includes(extra))
+      if(pages.length>1)assert.match(result.ruleReview,/Page 2/)
+    }
+  }
+})
+
+test('An unrelated trip survives a rule conflict without saving the disputed lines',async()=>{
+  const result=await prepare([observatory,'When the Orlin lens becomes dim, close the north vent.',pressNotes])
+  assert.deepEqual(result.missions.map(m=>m.mode),['wire'])
+  assert.match(result.ruleReview,/close the north vent/)
+  assert.doesNotMatch(JSON.stringify([result.missions,result.warnings]),/Orlin|copper lamp/)
+})
+
+test('A separate rule about the same lens is visible without treating every event as a duplicate',async()=>{
+  const other='When the Orlin lens cracks, close the north vent.'
+  const result=await prepare([observatory+'\n\n'+other])
+  assert.equal(result.missions[0].items.length,3)
+  assert.match(result.ruleReview,/Orlin lens dims/)
+  assert.ok(result.ruleReview.includes(other))
+  assert.doesNotMatch(result.ruleReview,/same event/)
+  assert.equal((await prepare([observatory,other.replace('Orlin','East')])).ruleReview,undefined)
+})
+
+test('Clear signals still use exact quotes and only change the edited answer',async()=>{
+  for(const action of ['light the copper lamp','raise the silver screen']){
+    const text=observatory.replace('light the copper lamp',action)
+    const {missions:[m],ruleReview}=await prepare([text])
+    assert.equal(ruleReview,undefined)
+    assert.deepEqual(m.items.map(i=>i.label),['lower the glass shield',action,'lock the west hatch'])
+    assert.equal(m.items[1].quote,`When the Orlin lens dims, ${action}.`)
+  }
+})
+
 test('The switch preserves old routes. Arbitrary narration cannot change labels, grading or citations',async()=>{
   const old=await play(weatherNotes,{storyCases:false,askStory:()=>assert.fail()})
   assert.equal(old.mode,'match')

@@ -1,0 +1,172 @@
+/* The same counter holds the torn slips, the till and its printed receipt. */
+dialog.counter[data-speaker]{
+  --brown:#67432d;--green:#155751;--cream:#fff9df;
+  width:min(565px,54vw);margin:auto 2.5vw auto auto;max-height:95dvh;
+  color:var(--brown);background:#fff3d1;border:4px solid #fff7df;border-radius:28px;
+  padding:0;box-shadow:0 6px #ac6138,0 13px 42px #2f170d66;
+  font-weight:700;line-height:1.25;user-select:none;isolation:isolate;
+}
+dialog.counter::backdrop{background:linear-gradient(90deg,#ffc7690c 15%,#33180644)}
+.counter::before{content:"";display:block;height:24px;background:
+  linear-gradient(0deg,#83351230,transparent 40%),repeating-linear-gradient(90deg,#e65a40 0 6.25%,#ffeabc 6.25% 12.5%);
+  mask:radial-gradient(55% 100% at 50% 0,#000 98%,transparent) 0 0 /6.25% 100% repeat-x}
+dialog.counter .heading{gap:8px;margin:0;padding:9px 20px;border:0}
+.counter h2{font-size:28px;color:#613523;letter-spacing:-.04em}
+.counter .heading small{font-size:11px;font-weight:900;letter-spacing:.12em}
+.counter .till-sound,.counter .close{width:42px;height:42px;border-radius:50%;background:#f8e3b0;color:#72432a;margin:0;flex:none}
+.counter .till-sound{margin-left:auto}
+.counter .close svg{width:17px;height:17px}
+.counter-body:focus{outline:0}
+.counter .milo-line{display:flex;align-items:center;gap:10px;margin:0 16px 14px;padding:7px 13px 7px 7px;border-radius:16px;background:#fffdf3;color:#21474a;font-size:16px;min-height:68px;box-shadow:0 2px #e1c493}
+.milo-mini{width:52px;height:52px;flex:none;border-radius:14px;overflow:hidden;background:#ffdfa1}
+.milo-mini svg,.counter .lunch{display:block;width:100%;height:100%;stroke:none;stroke-width:0}
+.counter .lunch{height:auto;max-width:148px;margin:auto;overflow:visible}
+.counter [data-mood=good] .milo-line{background:#e4f7da;color:#165747}
+.counter [data-mood=oops] .milo-line{background:#ffdfbb;color:#783a1c}
+.counter .worktop{display:grid;grid-template-columns:.98fr 1.12fr;align-items:center;gap:19px;padding:23px 22px 30px;
+  background:linear-gradient(#69281242 0,transparent 10px),repeating-linear-gradient(0deg,#93482d44 0 2px,#fff0bc55 2px 4px,transparent 4px 69px),
+    repeating-linear-gradient(178deg,#bf662214 0 2px,transparent 2px 15px),linear-gradient(100deg,#e3a65c,#f5c17f 55%,#e3a05c);
+  border-top:6px solid #b96a38;box-shadow:inset 0 4px #ffdc95;min-height:335px}
+.counter button:focus-visible,.counter .screen:focus-visible{outline:3px solid #006bb2;outline-offset:2px}
+.order-slip{min-width:0;position:relative;background:#fffcef;padding:12px 11px 16px;rotate:-2deg;box-shadow:0 4px 0 #ebc78b,1px 8px 11px #75320e4d;border-radius:4px;animation:land .38s ease-out}
+.order-slip:before,.order-slip:after{content:"";position:absolute;inset:auto 0 -5px;height:6px;background:linear-gradient(135deg,#fffcef 50%,transparent 50%) 0 0/10px 10px,linear-gradient(225deg,#fffcef 50%,transparent 50%) 0 0/10px 10px}
+.order-slip:before{top:-5px;rotate:180deg}
+.counter .dish{text-align:center;border-bottom:2px dashed #dcc8a4;padding:0 0 8px;margin-bottom:8px;font-size:17px}
+.counter .dish .lunch{width:78%;margin-bottom:4px}
+.counter :is(.price,.discount,.due,.tear){display:flex;justify-content:space-between;width:100%;align-items:center;gap:4px;padding:7px 5px;font-size:14px;min-height:44px;flex-wrap:wrap}
+.counter .price{background:#fdf1ce;border:2px dashed #ac7237;border-radius:10px;min-height:54px;margin-top:8px}
+.counter .price:disabled{opacity:1;background:none;border:0;min-height:36px;margin:0}
+.counter .price:is(:hover,.over){background:#ffdc80;border-color:#7c4411}
+.counter .price strong,.counter .discount strong{font-size:18px}
+.counter .tear{margin-top:10px;border-radius:8px;border:2px dashed #d7c69d;justify-content:center;color:#896c44}
+.counter .show-old [data-till=old]{background:#ffd5ab}
+.counter .discount{color:#67468b;animation:land .32s}
+.counter .due{border-top:2px dashed #d7c391;font-size:19px;color:var(--green)}
+.counter .loose{display:grid;justify-items:center;gap:26px}
+.counter .piece{flex-direction:column;gap:1px;width:88%;min-height:106px;padding:12px 8px;font-size:14px;position:relative;cursor:grab;
+  background:#fff6df;box-shadow:0 4px #b97d45,1px 8px 9px #85442055;border-radius:9px;
+  animation:land .45s backwards;touch-action:none;rotate:5deg;isolation:isolate}
+.counter .piece:before{content:"";position:absolute;inset:5px;border:1.5px dashed currentColor;opacity:.6;border-radius:6px;z-index:-1}
+.counter .piece strong{font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:950}
+.counter .piece:nth-child(2){rotate:-5deg;animation-delay:.08s}
+.counter .purple{color:#57387b;background:#ebe0ff;box-shadow:0 4px #aa84be,1px 8px 9px #85442055}
+.counter .orange{color:#8e3618;background:#ffe29c}
+.counter .piece.lifting{pointer-events:none;cursor:grabbing;z-index:5;rotate:0deg;scale:1.04;animation:none;box-shadow:1px 14px 18px #55321159}
+.counter .matched{display:flex;gap:6px;align-items:center;color:#184f3d;background:#edffda;border-radius:12px;padding:12px;font-size:14px}
+.counter .matched svg{width:17px;flex:none}
+.counter .till-help{display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;font-size:13px;gap:3px}
+.counter .till-help button{gap:5px;min-height:38px;color:#256863}
+.counter .till-help details{margin:0}
+.counter .till-help summary{font-size:12px}
+.counter .till-help blockquote{margin:0;font-weight:550;user-select:text}
+.register{min-width:0;position:relative;background:linear-gradient(150deg,#93e1c6,#4bb4a4 78%);padding:13px 13px 0;border:3px solid #18544e;border-radius:24px 24px 13px 13px;
+ box-shadow:inset 0 5px #c4f0d5,0 6px #174e4c,0 11px 12px #562f155e;animation:machine .34s ease-out}
+.counter .screen{display:flex;align-items:center;justify-content:space-between;min-height:58px;color:#d0ffba;background:#143f3e;padding:8px 11px;gap:5px;border:3px solid #24736a;border-radius:12px;font-family:ui-monospace,monospace;box-shadow:inset 0 4px #102f31,0 2px #ceffe385}
+.counter .screen small{font-size:11px;color:#cff5d1}
+.counter output{font-size:29px;line-height:1.25;font-weight:900;text-shadow:0 0 9px #a0ff923d;white-space:nowrap}
+.counter .long small{display:none}
+.counter .long output,.counter .paid output{font-size:clamp(16px,1.9vw,23px)}
+.counter .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0 10px}
+.counter .register button,.counter .serve{min-height:43px;border:1px solid #145e59;border-radius:11px;font-size:21px;color:#234849;background:#fff9df;box-shadow:0 4px #24645b,inset 0 -3px #e6cfa3,inset 0 2px white}
+.counter .register button:hover{background:#fdf1c1}
+.counter .register button:active{translate:0 3px;box-shadow:0 1px #215852}
+.counter .bar{display:grid;grid-template-columns:1fr 2.2fr;gap:8px}
+.counter button[data-till=clear]{background:#ffac84;color:#693224;box-shadow:0 4px #235956,inset 0 -3px #e78362}
+.counter button[data-till=charge],.counter .serve{background:#ffcc51;box-shadow:0 4px #205650,inset 0 -3px #e09931;color:#5a341d;font-size:17px;gap:5px}
+.counter .drawer{position:relative;height:24px;margin:13px -13px 0;background:#2a8b80;border-top:3px solid #14534c;border-radius:0 0 9px 9px}
+.counter .drawer:after{content:"";position:absolute;width:35%;height:7px;border-radius:8px;background:#ffc458;border:2px solid #815038;left:32%;top:4px}
+.counter .paid{align-self:center}
+.counter .paid .screen{background:#20683f;border-color:#9df7bc}
+.counter .printer{margin-top:12px;overflow:hidden;border-top:7px solid #143835;border-radius:5px;padding:0 7px 6px}
+.counter .printed{background:#fffee9;text-align:center;padding:11px 4px 14px;font-size:14px;line-height:1.65;animation:print-bill .52s .08s both;box-shadow:0 3px 0 #287263}
+.counter .printed strong{display:block;border-bottom:1px dashed #d4ad80}
+.counter .printed span{display:inline-block;margin-top:9px;padding:0 12px 0 14px;rotate:-9deg;font-size:22px;letter-spacing:.1em;font-weight:1000;color:#148453;border:3px double currentColor;border-radius:5px;animation:stamp .28s .63s both}
+.cash-box{display:flex;justify-content:space-around;overflow:hidden;align-items:center;height:40px;background:#153f3a;margin:5px -10px 0;border:4px solid #266a61;border-bottom:none;animation:pop-drawer .28s ease-out both}
+.cash-box i{width:25%;height:24px;background:radial-gradient(circle,#ffd467 22%,#d39529 24% 34%,#ffe7a0 37% 45%,transparent 47%);border-inline:2px solid #498378}
+.cash-box i:first-child{background:repeating-linear-gradient(-10deg,#77cca2 0 5px,#b7edbc 5px 8px)}
+.counter .paid .drawer{margin-top:0}
+.counter .served{text-align:center;position:relative}
+.counter .pickup{position:absolute;inset:0;animation:takeaway .84s .65s both}
+.counter .thank{color:#61311e;font-size:21px;display:grid;gap:8px;justify-items:center;animation:stamp .4s 1.12s both}
+.counter .star-pop svg{width:78px;height:78px;filter:drop-shadow(0 5px 0 #ae5b24)}
+.counter .serve{width:calc(100% - 32px);margin:12px 16px 17px;min-height:46px;border:0;box-shadow:0 4px #a95123}
+@keyframes land{from{opacity:0;transform:translateY(-14px) rotate(-8deg)}}
+@keyframes machine{from{transform:translateY(14px);opacity:.5}}
+@keyframes print-bill{from{transform:translateY(-100%)}}
+@keyframes stamp{0%{opacity:0;transform:scale(1.6)}70%{opacity:1;transform:scale(.93)}100%{transform:scale(1)}}
+@keyframes takeaway{0%,20%{transform:translateX(0)}100%{transform:translateX(-130%);opacity:0}}
+@keyframes pop-drawer{from{height:0}}
+.calm .counter .pickup{display:none}
+@media(max-width:849px){
+  dialog.counter[data-speaker]{width:min(550px,96vw);margin:auto auto max(10px,env(safe-area-inset-bottom));max-height:94dvh}
+  dialog.counter::backdrop{background:linear-gradient(transparent 15%,#18393252)}
+}
+@media(max-width:540px),(max-height:610px){
+  dialog.counter .heading{padding:6px 12px}
+  .counter h2{font-size:22px}
+  .counter::before{height:14px}
+  .counter .heading small{font-size:10px}
+  .counter .milo-line{font-size:14px;min-height:58px;margin:0 9px 8px;padding:5px;gap:7px}
+  .counter .milo-mini{width:42px;height:42px}
+  .counter .worktop{padding:14px 10px 21px;gap:9px;min-height:280px;grid-template-columns:1fr 1.11fr}
+  .counter .register{padding:9px 7px 0;border-radius:17px 17px 9px 9px}
+  .counter .drawer{margin:10px -7px 0}
+  .counter .keys,.counter .bar{gap:7px}
+  .counter .register button{font-size:17px;min-height:41px}
+  .counter .register button[data-till=charge]{font-size:15px}
+  .counter .screen{padding:5px;min-height:46px;justify-content:center}
+  .counter .screen small{display:none}
+  .counter output{font-size:21px}
+  .counter .long output,.counter .paid output{font-size:16px}
+  .counter .order-slip{padding:7px;rotate:-1deg}
+  .counter .dish{font-size:15px;margin-bottom:3px}
+  .counter :is(.price,.discount,.due,.tear){font-size:13px;padding:5px 3px;gap:2px}
+  .counter .price strong,.counter .discount strong{font-size:16px}
+  .counter .piece{width:95%}
+  .counter .printed{font-size:13px}
+  .counter .cash-box{margin-inline:-6px}
+}
+@media(max-width:365px){
+  .counter .worktop{padding-inline:7px;grid-template-columns:.93fr 1.15fr}
+  .counter .order-slip{padding-inline:5px}
+  .counter .piece{font-size:13px}
+  .counter .long output,.counter .paid output{font-size:14px}
+  .counter .bar svg{display:none}
+}
+
+.counter .tear.over{background:#ffde91;border-color:#76501e}
+.counter .register [data-till=back]{font-family:system-ui,sans-serif}
+@media(max-width:420px){
+  dialog.counter[data-speaker]{max-width:calc(100vw - 12px)}
+  .counter .price,.counter .discount{font-size:12px}
+  .counter .discount strong{font-size:15px}
+}
+@media(max-height:630px){
+  .counter::before{height:10px}
+  dialog.counter .heading{padding:4px 10px}
+  .counter .heading small{display:none}
+  .counter .worktop{padding-block:9px 15px}
+  .counter .printed{padding:6px 3px;line-height:1.38}
+  .counter .printed span{margin-top:5px}
+  .counter .printer{margin-top:6px}
+  .counter .serve{margin-block:7px 11px}
+  .counter .dish .lunch{width:60%}
+  .counter .cash-box{height:34px}
+}
+@media(max-height:450px) and (min-width:620px){
+  dialog.counter[data-speaker]{width:530px;max-height:97dvh;margin:auto 10px auto auto}
+  .counter::before,.counter .heading h2,.counter .milo-mini{display:none}
+  dialog.counter .heading{position:absolute;right:0;top:1px}
+  .counter .milo-line{min-height:48px;margin:2px 100px 3px 6px;padding:4px 9px}
+  .counter .register{padding-top:6px}
+  .counter .register button{min-height:36px}
+  .counter .drawer{height:16px;margin-top:7px}
+  .counter .drawer:after{top:1px}
+  .counter .screen{min-height:36px}
+  .counter .keys{margin-block:6px}
+  .counter .worktop{min-height:240px;padding-bottom:9px}
+  .counter .dish .lunch{max-height:44px}
+  .counter .dish{padding:0}
+  .counter .piece{min-height:94px}
+  .counter .serve{margin:0;position:absolute;bottom:20px;left:16px;width:42%}
+}

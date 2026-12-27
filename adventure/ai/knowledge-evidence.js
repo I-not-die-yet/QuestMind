@@ -1,4 +1,4 @@
-import {blocks,unsafe,choices,clueKey as cue} from './knowledge-source.js'
+import {blocks,unsafe,choices,studyPair,clueKey as cue} from './knowledge-source.js'
 
 const key=s=>s.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]/gu,'')
 const plain=s=>s.trim().replace(/^(\*\*|__)([^*_]+)\1$/,'$2').trim()
@@ -17,8 +17,17 @@ function uncertain(s){
     .replace(/\bcannot be ([a-z]+ed) by (?:either )?([a-z]+)\b/gi,'$1 $2'))
 }
 const definition=/^(.{1,76}?)(?:\s+(?:is defined as|are defined as|refers to|refer to|can be defined as|is known as|means|denotes|describes|is|are)\s+|\s*(?:是指|指的是|意指|代表|定義為|是|指|[:：—–])\s*|\s+-\s+)(.+)$/is
-const property=/^(.{1,76}?)(?:\s+(?=(?:uses?|stores?|keeps?|provides?|supports?|allows?|contains?|includes?|sends?|receives?|carries|transmits?|converts?|produces?|requires?|works?|holds?|tracks?|measures?|protects?|reduces?|prevents?|helps?|serves?|forms?|relies on|has|have|can)\s)|\s*(?=(?:用於|用來|可用|使用|儲存|保留|提供|包含|傳送|接收|負責|需要|具有|能夠|可以)))(.+)$/is
+const property=/^(.{1,76}?)(?:\s+(?=(?:(?:also|only|usually|always|often|directly|automatically) )?(?:uses?|stores?|keeps?|provides?|supports?|allows?|lets?|enables?|contains?|includes?|sends?|receives?|carries|transmits?|converts?|produces?|requires?|works?|holds?|tracks?|measures?|protects?|reduces?|prevents?|helps?|serves?|forms?|relies on|has|have|can)\s)|\s*(?=(?:用於|用來|可用|使用|儲存|保留|提供|包含|傳送|接收|負責|需要|具有|能夠|可以)))(.+)$/is
 const contrast=/\s*[,，]?\s+(?:whereas|while|but)\s+|[，,]\s*(?:而|但)/i
+// "Basic access is free but readers pay for upgrades" is one labelled
+// definition. Keep both halves together so the payer stays in the evidence.
+function pricingContrast(quote){
+  const text=quote.match(/^[^:：\n]{2,64}[:：]\s*([^:：\n]+)$/)?.[1]
+  if(!text)return false
+  const sides=text.split(contrast)
+  return sides.length===2&&sides.some((part,i)=>/\bfree\b|免費/i.test(part)&&
+    /\b(?:pay|pays|paid|charge|charges|revenue|profits?)\b|付費|收入|利潤/i.test(sides[1-i]))
+}
 const transition=/^(first(?:ly)?|second(?:ly)?|next|then|third(?:ly)?|after that|finally|last(?:ly)?)\b[,，:：]?\s+|^(首先|接著|然後|其次|最後)[，,、：:]?\s*/i
 
 function concept(s) {
@@ -35,17 +44,28 @@ function meaningful(s,action=false) {
   if (/^(?:no (?:further )?definition|not provided|given as|described,|copyrighted|being|a diagram|a picture|a slide|a globe|a screenshot)\b|(?:\b(?:is|are) (?:shown|listed|pictured)|未提供|未定義)/i.test(s)) return false
   if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}\s.,，、’'“”()（）%‐–—-]*$/u.test(s)) return false
   if (/^(?:the |an? )?(?:thing|object|concept|term|example|item|type|kind|word|name|definition|place|something|unknown|blank|missing|to be added|to be confirmed|see below|see above|not available|none|待補|略)$/i.test(s)) return false
-  if (/\b(?:and|the|an?|of|to|is|are|in|for|by|with|from|as|that|which|when|on|into|because)\s*$|[，,、-]$|的$|\b(?:see|please|refer to page|remember|discuss|give an example)\b/i.test(s)) return false
-  if (!action&&/\b(?:read|write|answer|choose|find|check|explain|compare|describe|fill in)\b/i.test(s)) return false
+  // "Compare the maps" is a task. In "lets readers compare the maps"
+  // the same verb states a function. Keep the full text for the citation.
+  const check=s.replace(/^(?:(?:also|only) )?(?:lets?|helps?|allows?|enables?) [a-z-]+ (?:to )?(?:see|compare|read|find|check) (?!(?:page|chapter|above|below|your|homework)\b)/i,'')
+  if (/\b(?:and|the|an?|of|to|is|are|in|for|by|with|from|as|that|which|when|on|into|because)\s*$|[，,、-]$|的$|\b(?:see|please|refer to page|remember|discuss|give an example)\b/i.test(check)) return false
+  if (!action&&/\b(?:read|write|answer|choose|find|check|explain|compare|describe|fill in)\b/i.test(check)) return false
   return /\p{Script=Han}/u.test(s)?key(s).length>=4:(s.match(/\p{L}+/gu)?.length??0)>=2&&key(s).length>=6
 }
 
 function pair(labelText,targetText,quote,page,kind='terms') {
   const label=concept(labelText),target=clean(targetText)
-  if (!label||quote.length>600||target.length>280||!meaningful(target)||key(target).includes(key(label))) return
+  if (!label||quote.length>600||target.length>280||!studyPair(label,target)||!meaningful(target)||key(target).includes(key(label))) return
   if (!quote.includes(label)||!quote.includes(target)||unsafe(quote)||uncertain(quote)) return
-  if (/\b(?:means|refers to|denotes|defined as|whereas|but)\b|是指|指的是|定義為|[;；]/i.test(target)) return
+  if (/\b(?:means|refers to|denotes|defined as)\b|是指|指的是|定義為|[;；]/i.test(target)) return
+  if (/\b(?:whereas|but)\b/i.test(target)&&!pricingContrast(quote)) return
   return {kind,item:{label,target,page,quote}}
+}
+
+// In "each room has a device that ...", the relative clause describes
+// the device. Never fall back to testing the room if attachment is unclear.
+function containedItem(s){
+  const item=s.match(/^(?:an?|the|each|every) [\p{L}-]+(?: [\p{L}-]+){0,2} (?:has|contains) an? ([\p{L}-]+(?: [\p{L}-]+){0,2}) (?:that|which) ([a-z]+s .+)$/iu)
+  if(item&&!/\b(?:a|an|the|at|by|in|near|of|on|with|for|under|over|beside|behind|from|to|and)\b/i.test(item[1]))return item
 }
 
 function relation(raw,quote,page,forceComparison=false) {
@@ -54,9 +74,16 @@ function relation(raw,quote,page,forceComparison=false) {
   if (/\sIS\s/.test(s)||/^.{1,64}[:：]\s*[^.。]*[,，].*[,，]/.test(s)) return
   const named=s.match(/^(.+?)\s+(?:is called|is known as|is named)\s+(.{1,70})$/is)||s.match(/^(.+?)(?:稱為|叫做|名為)(.{1,64})$/s)
   if (named) return pair(named[2],named[1],quote,page)
+  const item=containedItem(s)
+  if (item) return pair(item[1],item[2],quote,page,'comparison')
   const d=s.match(definition)
-  if (d) return pair(d[1],d[2],quote,page,forceComparison?'comparison':'terms')
+  if (d) {
+    // Only drop a possessive when the clue itself names the relationship.
+    const label=/^the \w+ (?:where|in which|at which)\b/i.test(d[2])?d[1].replace(/^its /i,''):d[1]
+    return pair(label,d[2],quote,page,forceComparison?'comparison':'terms')
+  }
   const p=s.match(property)
+  if (p&&/^(?:has|contains) an? .+?\b(?:that|which)\b/i.test(p[2])) return
   if (p) return pair(p[1],p[2],quote,page,'comparison')
   const apposition=s.match(/^(.{2,64}?),\s+((?:an?|the) [^,]+),\s+.+$/i)
   if (apposition) return pair(apposition[1],apposition[2],quote,page)
@@ -144,7 +171,8 @@ export function candidates(source,warnings) {
       flush()
       for (const sentence of sentences(raw)) {
         const claim=clean(sentence).replace(/\*\*/g,'').replace(/^(?:corrections?|errata|erratum|更正)\s*[:：]\s*/i,'').replace(/不是|並非/,'是')
-        const label=concept((claim.match(definition)??claim.match(property))?.[1]??'')
+        const denied=claim.match(/^(.{1,64}?)\s+(?:does|do|did)\s+(?:not|never)\b/i)
+        const label=concept((containedItem(claim)??denied??claim.match(definition)??claim.match(property))?.[1]??'')
         if (label) conflict.add(key(label))
       }
       // An if–then block under a title belongs to the signal desk.
@@ -170,7 +198,7 @@ export function candidates(source,warnings) {
       }
       if (process.length) flush()
       const sides=clean(quote).split(contrast)
-      if (sides.length>1) {
+      if (sides.length>1&&!pricingContrast(quote)) {
         flush()
         const rows=sides.map(s=>relation(s,quote,page,true))
         if (rows.length===2&&rows.every(Boolean)) {for (const row of rows) add(row);found=true}

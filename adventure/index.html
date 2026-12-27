@@ -29,7 +29,7 @@
   <div><div class="eyebrow">Nori · <span id="rank"></span></div><h1 id="location">Town Square</h1></div>
 </header>
 <div class="tally"><span id="count">1 / 12 explored</span></div>
-<nav><button id="journal" class="paper" aria-label="Quest journal"></button><button id="notes" class="paper">My notes</button><button id="prefs" class="paper" aria-label="Settings"></button></nav>
+<nav><button id="journal" class="paper" aria-label="Quest journal"></button><button id="notes" class="paper">My notes</button><button id="swap" class="paper">ABC</button><button id="prefs" class="paper" aria-label="Settings"></button></nav>
 <button id="target" aria-label="Interact with quest target" hidden><svg><use href="#i-arrow"/></svg><span></span></button>
 <div id="baskets" hidden></div>
 <div id="ticket" role="status" aria-label="Recovered receipt" hidden></div>
@@ -52,7 +52,7 @@
 <main id="cover" aria-label="QuestMind main menu">
   <section>
     <div id="brand" role="heading" aria-level="1"></div>
-    <div id="choices">
+    <div id="choices"><div id="menu-mode"></div>
       <button id="start"></button>
       <button id="field"></button>
       <button id="import"></button>

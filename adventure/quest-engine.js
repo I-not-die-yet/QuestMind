@@ -1,3 +1,5 @@
+import {selectGames} from './gameplay-router.js'
+import {businessRows,businessCase,businessNotes,warnBusinessFallback} from './ai/business.js'
 import {bounded,fits} from './ai/knowledge.js'
 import {unsafe,clueKey} from './ai/knowledge-source.js'
 import {tradeReport} from './incidents.js'
@@ -8,6 +10,18 @@ export const weatherNotes='Anemometer: measures wind speed.\nThermometer: measur
 export const pressNotes='Compression: reduces file size to save storage space.\nBackup: keeps another copy to recover lost data.'
 export const tradeNotes='Supplier power: a sole supplier can raise the price of essential materials.\nBuyer power: a large customer can demand a lower price for an order.'
 export const signalNotes='# Ferry signals\nIf the rain flag rises, move the crates indoors.\nWhen fog covers the harbour, light the pier lamps.\nIf the last ferry arrives, close the ticket office.'
+
+export const harbourNotes=businessNotes+`
+
+# Opening procedure
+1. Unlock the ticket office
+2. Count the starting cash
+3. Open the boarding gate
+
+# Coastal geography
+- **Cove:** a sheltered inlet.
+- **Strait:** a narrow waterway between larger bodies of water.
+- **Cape:** a pointed headland.`
 
 // Work only from verified definition or response pairs. A title, a step number or a model
 // completion can never create a new answer, citation or location.
@@ -144,13 +158,13 @@ async function writeStories(m,ask,stage){
   return accepted
 }
 
-// Keep the original route available in the importer. Upgrade at most one
-// trip per import and preserve every other resident, record and source page.
-export async function buildStory(missions,pages,{askStory,onStage}={},warnings=[]){
+// Route each group separately, with at most one story-writing pass per upload.
+export async function buildStory(missions,pages,{askStory,askRoute,onStage,onRuleReview}={},warnings=[]){
+  const signals=responseGroups(pages,onRuleReview)
   // Reuse the archive checkpoint. Reject overlapping material and leave
   // a full set of existing trips intact.
   if(missions.length<3){
-    for(const group of responseGroups(pages)){
+    for(const group of signals){
       const items=group.items.map((row,i)=>({...row,id:'abcd'[i]}))
       const candidate={id:'archive',mode:'signal',items}
       if(!usable(candidate,pages)||missions.some(m=>m.items.some(a=>items.some(b=>a.page===b.page&&
@@ -159,10 +173,25 @@ export async function buildStory(missions,pages,{askStory,onStage}={},warnings=[
       break
     }
   }
-  const options=missions.filter(m=>usable(m,pages)).map(m=>({m,story:localStory(m)}))
-  if(!options.length)return missions
-  const {m:original,story}=options.find(o=>o.story.mode!=='wire')??options[0]
-  if(typeof askStory==='function'){
+  const routed=[],pairs=[]
+  let campaign
+  for(const m of missions){
+    const kinds=businessRows(m,pages)
+    if(kinds&&!campaign){
+      campaign=await businessCase(m,kinds,{askStory,onStage},warnings)
+      routed.push(campaign)
+    }else if(usable(m,pages)){
+      const story=localStory(m)
+      if(story.mode==='wire')pairs.push({m,story,slot:routed.length})
+      routed.push(story)
+    }else routed.push(m)
+  }
+  if(!campaign)warnBusinessFallback(missions,pages,warnings)
+  const games=await selectGames(pairs,{askRoute,onStage},warnings)
+  games.forEach((m,i)=>{routed[pairs[i].slot]=m})
+  if(campaign?.mode==='startup')return [campaign,...routed.filter(m=>m!==campaign)]
+  const story=routed.find(m=>m.story&&m.mode!=='wire')??routed.find(m=>m.story)
+  if(story&&typeof askStory==='function'){
     const count=await writeStories(story,askStory,onStage)
     if(count<story.items.length)warnings.push(count?
       'Some AI drafts could not be matched. Those cards use your notes or local practice scenes.':
@@ -172,7 +201,7 @@ export async function buildStory(missions,pages,{askStory,onStage}={},warnings=[
       if(story.mode==='wire')story.objective='The storm scrambled the Gazette. Choose a heading for each report. Back up new stories with a line from your notes.'
     }
   }
-  return missions.map(m=>m===original?story:m)
+  return routed
 }
 
 export function storySource(m){

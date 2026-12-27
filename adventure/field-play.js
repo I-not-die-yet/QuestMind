@@ -1,10 +1,16 @@
 import {specimen} from './specimens.js'
-import {fieldRule,stories,subject} from './field.js'
+import {chainScene} from './food-chain.js'
+import {fieldRule,stories,subject,missingLink} from './field.js'
 import {fieldTrails} from './places.js'
 
 // Shuffled cards and device slots live only on the current desk. Leaving the
 // desk retains the checkpoint and any earned star, never an incorrect answer.
-export function fieldEncounter(m,step,{show,btn,source,dialog,advance,finish,repeat}){
+export function fieldEncounter(m,step,{show,btn,source,dialog,advance,finish,repeat,checkpoint,save,miss,cue}){
+  function draft(initial){
+    const key=m.id+'Picks'
+    return repeat?initial:(checkpoint[key]??=initial)
+  }
+  const persist=()=>{if(!repeat)save()}
   const bio=m.id==='forest',story=stories[m.id],notes=source(m)
   const link=(i,title)=>btn('next',title||fieldTrails[m.id][i].name)
   const hint='<p role="status" id="tip"></p>'
@@ -15,10 +21,10 @@ export function fieldEncounter(m,step,{show,btn,source,dialog,advance,finish,rep
     dialog.querySelector('.heading small').textContent=subject(m)+' · '+(bio?'Mountain Forest':step===2?'Warehouse':'Academy')
   }
   function meet(reply=false){
-    const problem=bio?'Our forest trail went silent! Two trail posts still show who eats what. Can you put the links back together?':
-      'The power cut wiped out my delivery list! If I add more '+m.volatile+', will it be safe next time?'
+    const problem=bio?'Nori, the food chain on our forest sign has faded. Can you follow the clues at both trail posts and put the animals back in order?':
+      'I was updating the delivery list when the power went out. Now my changes are gone, and the drivers need their routes. Can you help?'
     const question=bio?'Which way do the arrows point?':'Did you save the list?'
-    const answer=bio?'Follow the energy. An arrow goes from the food to the animal that eats it.':'I only had a working copy open. Let’s compare it with a file saved to '+m.persistent+'.'
+    const answer=bio?'Follow the energy. An arrow goes from the food to the animal that eats it.':'I forgot to save my changes. Let’s see what happens if I save a copy on '+m.persistent+'.'
     const line=reply?'Nori · '+question:problem
     show(story.quest,`<p>${line}</p>${reply?'<p>'+answer+'</p>':''}${link(1)}${reply?'':btn('ask',question,'secondary')}`,
       {next:advance,ask:()=>meet(true)},m.id)
@@ -27,65 +33,70 @@ export function fieldEncounter(m,step,{show,btn,source,dialog,advance,finish,rep
   }
   if(!step)return meet()
 
-  function explain(title,question,choices,correct,why,feedback){
-    const actions={}
+  function explain(title,question,choices,correct,why,feedback,scene){
+    const actions=scene?{watch:scene.toggle}:{}
     let solved=false
     const options=choices.map((label,i)=>{
       actions['reason'+i]=button=>{
         if(solved)return
-        if(correct!==i){tip(feedback);return}
+        cue?.(correct===i?'correct':'retry')
+        if(correct!==i){miss?.(bio?'link'+(m.chain.length-1):'save');tip(feedback);return}
         solved=true
+        scene?.restore()
         button.classList.add('chosen')
         for(const option of dialog.querySelectorAll('.reason'))option.disabled=true
         tip(why)
         const end=dialog.querySelector('.seal')
-        end.innerHTML=btn('finish',repeat?'Back to discoveries':bio?'Wake the forest':'Restart the conveyor')
+        end.innerHTML=btn('finish',repeat?'See result':bio?'Wake the forest':'Restart the conveyor')
         end.firstChild.focus()
       }
       return btn('reason'+i,label,'secondary reason')
     }).join('')
     actions.finish=()=>{if(solved)finish()}
-    desk(title,`<p>${question}</p>${options}${hint}<div class="seal"></div>`,actions)
+    desk(title,`${scene?.html||''}<div class="prediction"><p>${question}</p><div class="predictions">${options}</div>${hint}<div class="seal"></div></div>`,actions)
+    scene?.mount(dialog)
   }
 
   if(bio){
     const {chain}=m,n=chain.length
     if(step<=2){
       const left=step===1,part=left?chain.slice(0,2):chain.slice(1)
-      const text=left?'The producer captures energy from light. Follow the arrow to its first consumer.':
-        'These tracks continue from the first consumer. Each animal gets energy from the organism just before it.'
+      const text=left?'The first organism gets energy from sunlight. The arrow points to the animal that eats it.':
+        'Look for the animal you saw on the west post. Follow the arrows to see what eats it next.'
       desk(left?'West post · Bite marks':'East post · Tracks',
         `<div class="specimen"><small>${left?'01   /   Meadow edge':'02   /   Forest floor'}</small><strong>${part.map(word=>'<span>'+specimen(word)+word+'</span>').join(' → ')}</strong></div>
         <p>${text}</p>${link(step+1)}`,{next:advance})
       return
     }
-    const picks=[],cards=n===4?[2,0,3,1]:[1,2,0]
+    const picks=draft([]),cards=n===4?[2,0,3,1]:[1,2,0]
     const actions={
       undo:()=>{picks.pop();draw();tip('')},
       check:()=>{
         if(picks.length!==n)return
         const wrong=picks.findIndex((value,i)=>value!==i)
+        cue?.(wrong===-1?'correct':'retry')
         if(wrong!==-1){
+          miss?.('link'+wrong)
           picks.length=wrong
           draw()
           tip(wrong===0?'Start with the producer. Which one captures energy from light?':
             'Keep the links that fit. What eats '+chain[wrong-1]+' directly? Check the two posts below.')
           return
         }
-        const mid=n-2
-        const choices=[chain[0],chain[n-1],chain[mid-1]].slice(0,n===3?2:3)
-        explain('One missing link',`<b>${chain.join(' → ')}</b><br><br>Suppose <b>${chain[mid]}</b> disappears. Which organism loses a direct food source in this chain?`,
-          choices,1,'Exactly. The arrow from '+chain[mid]+' points to '+chain[n-1]+'.',
-          'Follow the arrow out of '+chain[mid]+'. The next animal gets energy from it.')
+        const {meadow,prompt,why,choices}=missingLink(chain)
+        const options=[choices[1],choices[0],choices[2]].slice(0,n-1)
+        explain('Who eats what?',prompt,options,1,why,
+          'Look at the broken arrow. Which animal used to eat “'+chain[n-2]+'”?',chainScene(chain,meadow))
       }
     }
     cards.forEach((v,i)=>actions['card'+i]=()=>{if(!picks.includes(v)){picks.push(v);tip('');draw()}})
-    desk('Rebuild the food chain',`<p>Tap in energy order. Start with the producer.</p>
+    desk('Rebuild the food chain',`<p>Which one gets energy from sunlight? Tap it first, then follow the clues to show who eats what.</p>
       <div class="chain-bench" aria-live="polite"></div>
       <div class="organisms">${cards.map((v,i)=>btn('card'+i,specimen(chain[v])+chain[v],'token')).join('')}</div>
       <div class="field-actions">${btn('undo','Undo','secondary')}${btn('check','Check links')}</div>${hint}
       <details><summary>Read both posts</summary><p>West · ${chain.slice(0,2).join(' → ')}<br>East · ${chain.slice(1).join(' → ')}</p></details>`,actions)
     function draw(){
+      persist()
       const slots=chain.map((_,i)=>`<b class="${i<picks.length?'set':''}">${chain[picks[i]]||i+1}</b>`)
       dialog.querySelector('.chain-bench').innerHTML=slots.join('<span>→</span>')
       dialog.querySelectorAll('.token').forEach((b,i)=>b.disabled=picks.includes(cards[i]))
@@ -100,11 +111,11 @@ export function fieldEncounter(m,step,{show,btn,source,dialog,advance,finish,rep
   const chip=(label,data,lit=true)=>`<div class="chip ${lit?'on':''}"><i></i><b>${label}</b><span>${data}</span></div>`
   if(step===1){
     let off=false
-    desk('Power-cut test',`<p>Byte has a working copy in ${ram} and a saved copy on ${disk}. Cut power to this simulator, then inspect both.</p>
-      <div class="devices">${chip(ram,'Working copy')+chip(disk,'Saved copy')}</div>${hint}<div class="seal">${btn('power','Cut simulator power')}</div>`,{
+    desk('Power-cut test',`<p>Byte now has the list open in ${ram} and a copy saved on ${disk}. Switch off the simulator to see which copy survives.</p>
+      <div class="devices">${chip(ram,'Working copy')+chip(disk,'Saved copy')}</div>${hint}<div class="seal">${btn('power','Switch off the simulator')}</div>`,{
       power:()=>{
         off=true
-        dialog.querySelector('.devices').innerHTML=chip(ram,'Copy lost',false)+chip(disk,'Copy retained')
+        dialog.querySelector('.devices').innerHTML=chip(ram,'Copy lost',false)+chip(disk,'Still saved')
         tip(fieldRule(m))
         dialog.querySelector('.seal').innerHTML=link(2,'Go to the Warehouse')
         dialog.querySelector('[data-do=next]').focus()
@@ -113,13 +124,16 @@ export function fieldEncounter(m,step,{show,btn,source,dialog,advance,finish,rep
     })
     return
   }
-  const units=[disk,ram],tasks=['Dispatch list · Keep after shutdown','Live route calculation · Working memory']
-  const slots=[null,null]
+  const units=[disk,ram],tasks=['Where should Byte save the list for tomorrow?', 'Which memory does the computer use while it calculates a route?']
+  const slots=draft([null,null])
   const actions={test:()=>{
     if(slots.includes(null))return
+    cue?.(slots[0]===0&&slots[1]===1?'correct':'retry')
     if(slots[0]!==0||slots[1]!==1){
-      tip(slots[0]!==0?'Power cut! The list was in working memory and vanished. Save it on a device that keeps files without power.':
-        'The list survived. For the running calculation, choose working memory. Try the test again.')
+      if(slots[0]!==0)miss?.('save')
+      if(slots[1]!==1)miss?.('work')
+      tip(slots[0]!==0?'The list disappeared when the power went out. Where can you save it so it stays there without power?':
+        'The list is safe. Now choose the working memory the computer uses while it plans a route.')
       return
     }
     explain('Teach Byte',`“Would adding more ${ram} keep my list safe through a power cut?”`,
@@ -131,7 +145,7 @@ export function fieldEncounter(m,step,{show,btn,source,dialog,advance,finish,rep
     const options=units.map((label,j)=>{
       const key='slot'+i+j
       actions[key]=button=>{
-        slots[i]=j
+        slots[i]=j;persist()
         for(const b of button.parentNode.children)b.setAttribute('aria-pressed',String(b===button))
         dialog.querySelector('[data-do=test]').disabled=slots.includes(null)
         tip('')
@@ -140,7 +154,7 @@ export function fieldEncounter(m,step,{show,btn,source,dialog,advance,finish,rep
     }).join('')
     return `<div class="allocation"><b>${task}</b><div role="group" aria-label="${task}">${options}</div></div>`
   }).join('')
-  desk('Save the delivery',`<p>Pick a device for each job, then test a blackout.</p>${rows}${hint}${btn('test','Run blackout test')}`,actions)
-  for(const b of dialog.querySelectorAll('.device-pick'))b.setAttribute('aria-pressed','false')
-  dialog.querySelector('[data-do=test]').disabled=true
+  desk('Save the delivery',`<p>The drivers need their routes. Choose a device for each job, then test what happens if the power goes out again.</p>${rows}${hint}${btn('test','Run blackout test')}`,actions)
+  dialog.querySelectorAll('.device-pick').forEach((b,k)=>b.setAttribute('aria-pressed',slots[Math.floor(k/2)]===k%2))
+  dialog.querySelector('[data-do=test]').disabled=slots.includes(null)
 }

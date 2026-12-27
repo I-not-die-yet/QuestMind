@@ -29,6 +29,15 @@ const key=s=>clueKey(words(s))
 const extendsPhrase=(a,b)=>a.startsWith(b+' ')||(/\p{Script=Han}$/u.test(b)&&a.startsWith(b))
 const overlaps=(a,b)=>a===b||extendsPhrase(a,b)||extendsPhrase(b,a)
 
+// Compare familiar state changes without rewriting any evidence. Keep the
+// subject, thresholds and other qualifiers; never stem arbitrary nouns or IDs.
+const stateVerbs={dim:'dim',dimmer:'dim',bright:'brighten',brighter:'brighten',dark:'darken',darker:'darken',warm:'warm',warmer:'warm',cool:'cool',cooler:'cool'}
+const stateChange=s=>s
+  .replace(/\b(?:lose|loses) (?:its |their )?brightness\b/g,phrase=>phrase.startsWith('loses')?'dims':'dim')
+  .replace(/\b(?:grow|get|become|turn)(s?) less bright\b/g,'dim$1')
+  .replace(/\b(?:grow|get|become|turn)(s?) (\w+)\b/g,
+    (phrase,ending,state)=>Object.hasOwn(stateVerbs,state)?stateVerbs[state]+ending:phrase)
+
 function action(label) {
   if (/\p{Script=Han}/u.test(label)) {
     const command=label.replace(/^立即/,'')
@@ -75,19 +84,20 @@ function cells(line) {
 
 // Unlike the glossary reader, preserve list markers and whole table rows.
 // Headings, blank lines, unsupported text and format changes end a run.
-function scan(source) {
-  const runs=[],veto=[],conditions=[]
+function scan(source,onReview) {
+  const runs=[],veto=[],conditions=[],singletons=[]
   let fence='',front=false,comment=false,lines=0,claims=0
   for (const [index,text] of source.entries()) {
     const page=index+1
     let rows=[],style='',bad=false,blocked=0,headed=false,table=false
     function flush() {
       if (!bad&&rows.length>=2) runs.push({rows,headed,table})
+      if (!bad&&rows.length===1) singletons.push(rows[0])
       rows=[];style='';bad=false;table=false
     }
     function add(item,quote) {
       if (!item) {bad=true;veto.push(quote);return}
-      conditions.push(words(item.target));rows.push(item)
+      conditions.push(item);rows.push(item)
     }
     for (const raw of text.split(/\r\n?|\n/,8193)) {
       if (++lines>8192||raw.length>4096) return []
@@ -152,35 +162,58 @@ function scan(source) {
 
   // Include singletons and later rejected amendments in the veto pass, even
   // when the output quota is already full. Never clip before conflict checks.
-  const excluded=key(veto.join('\n'))
-  const duplicates=new Set(),keys=conditions.map(clueKey)
-  for (const [i,a] of conditions.entries()) {
+  const rejected=words(veto.join('\n')),excluded=clueKey(rejected),changed=clueKey(stateChange(rejected))
+  const clues=conditions.map(row=>{
+    const text=words(row.target),state=stateChange(text)
+    return {row,text,state,key:clueKey(text),stateKey:clueKey(state)}
+  })
+  const duplicates=new Map()
+  for (const [i,a] of clues.entries()) {
     for (let j=0;j<i;j++) {
-      const b=conditions[j]
-      if (keys[i]===keys[j]||overlaps(a,b)) {
-        duplicates.add(a);duplicates.add(b)
+      const b=clues[j]
+      if (a.key===b.key||overlaps(a.text,b.text)||a.stateKey===b.stateKey||overlaps(a.state,b.state)) {
+        duplicates.set(a.row,b.row);duplicates.set(b.row,a.row)
       }
     }
   }
-  return runs.filter(({rows})=>{
+  let conflict,unmatched
+  const safe=runs.filter(({rows})=>{
+    const repeated=rows.find(r=>duplicates.has(r))
+    if (repeated) {
+      conflict??=[repeated,duplicates.get(repeated)]
+      return false
+    }
     const actions=rows.map(r=>words(r.label)),actionKeys=actions.map(clueKey)
     if (new Set(actionKeys).size!==rows.length) return false
     return rows.every((row,i)=>{
       const condition=key(row.target)
-      return !duplicates.has(words(row.target))&&!actionKeys.includes(condition)&&
+      return !actionKeys.includes(condition)&&
         !actions.some((a,j)=>i!==j&&overlaps(a,actions[i]))&&
-        !excluded.includes(condition)&&!excluded.includes(actionKeys[i])
+        !excluded.includes(condition)&&!excluded.includes(actionKeys[i])&&
+        !changed.includes(clueKey(stateChange(words(row.target))))
     })
   })
+  // A shared noun phrase alone doesn't prove two events are equivalent.
+  // Surface the isolated rule rather than silently dropping it or merging it.
+  if (!conflict&&onReview&&singletons.length) {
+    const isolated=singletons.map(row=>({row,text:words(row.target)}))
+    for (const row of safe.flatMap(run=>run.rows)) {
+      const subject=stateChange(words(row.target)).match(/^(.+ .+) [a-z]+s$/)?.[1]
+      const other=subject&&isolated.find(r=>r.text.startsWith(subject+' '))
+      if (other) {unmatched=[row,other.row];break}
+    }
+  }
+  if (conflict||unmatched) onReview?.(conflict??unmatched,!!conflict)
+  return safe
 }
 
-export function responseGroups(pages) {
+export function responseGroups(pages,onReview) {
   const warnings=[]
   let source
   try {source=snapshot(pages,warnings)} catch {return []}
   // A skipped page or truncated suffix could contain a correction.
   if (!source.length||warnings.length) return []
   const score=g=>Math.min(4,g.rows.length)*4+Number(g.headed)+Number(g.table)
-  return scan(source).sort((a,b)=>score(b)-score(a)).slice(0,4)
+  return scan(source,onReview).sort((a,b)=>score(b)-score(a)).slice(0,4)
     .map(({rows})=>({kind:'responses',items:rows.slice(0,4)}))
 }

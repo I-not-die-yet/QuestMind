@@ -1,6 +1,6 @@
 import {passages,snapshot} from './ai/missions-evidence.js'
 import {extractKnowledge,validateKnowledge} from './ai/knowledge.js'
-import {choices,clueKey,unsafe as unsafeBlock} from './ai/knowledge-source.js'
+import {choices,clueKey,studyPair,unsafe as unsafeBlock} from './ai/knowledge-source.js'
 import {marketCase} from './incidents.js'
 
 // Optional model selection is limited to checked reports and prose groups.
@@ -125,7 +125,7 @@ export function lessonCase(group,pages){
       !pages[page-1]?.includes(quote)||unsafe.test(quote.replace(/[\r\n\t]/g,' '))||
       !isText(label)||label.length>(steps?180:64)||!quote.includes(label))return null
     if(steps?target!==String(i+1):(!isText(target)||target.length>280||!quote.includes(target)||
-      key(target).includes(key(label))||noDefinition.test(target)))return null
+      key(target).includes(key(label))||noDefinition.test(target)||!studyPair(label,target)))return null
     if(labels.has(key(label))||targets.has(clueKey(target)))return null
     labels.add(key(label));targets.add(clueKey(target))
     cards.push({id:'abcd'[i],label,target,page,quote})
